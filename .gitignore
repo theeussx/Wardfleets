@@ -1,0 +1,86 @@
+# =========================
+# Dependências
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# Variáveis de ambiente (IMPORTANTE)
+# =========================
+.env
+.env.dev
+.env.secret
+
+# =========================
+# Logs
+# =========================
+logs/
+*.log
+
+# =========================
+# Runtime / build
+# =========================
+dist/
+build/
+out/
+coverage/
+
+# =========================
+# Uploads / arquivos sensíveis
+# =========================
+uploads/
+tmp/
+temp/
+
+# =========================
+# Banco de dados / dumps
+# =========================
+*.sql
+*.sqlite
+*.sqlite3
+dump.sql
+backup.sql
+
+# =========================
+# Configs locais de editor
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# Sistema operacional
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Docker (se não quiser subir configs locais)
+# =========================
+docker-compose.override.yml
+
+# =========================
+# Chaves e segredos
+# =========================
+*.key
+*.pem
+*.p12
+*.pfx
+
+# =========================
+# Cache
+# =========================
+.cache/
+.eslintcache
+.parcel-cache/
+.turbo/
+
+# =========================
+# Coverage tools
+# =========================
+.nyc_output/
+coverage/
