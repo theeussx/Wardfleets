@@ -84,3 +84,9 @@ docker-compose.override.yml
 # =========================
 .nyc_output/
 coverage/
+
+# =========================
+# WhatsApp Bot (Sessão e Credenciais)
+# =========================
+auth_info/
+whatsapp-bot/auth_info/

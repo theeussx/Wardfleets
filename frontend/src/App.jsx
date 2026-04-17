@@ -1,11 +1,13 @@
-import { Routes, Route, NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Users, CreditCard, Wrench, FileText, ChevronRight, Zap } from 'lucide-react';
+import { Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
+import { LayoutDashboard, Car, Users, CreditCard, Wrench, FileText, ChevronRight, Zap, LogOut } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
 import Veiculos from './pages/Veiculos';
 import Motoristas from './pages/Motoristas';
 import Pagamentos from './pages/Pagamentos';
 import Manutencoes from './pages/Manutencoes';
 import Locacoes from './pages/Locacoes';
+import Login from './pages/Login';
 
 const NAV = [
   { to: '/',            icon: LayoutDashboard, label: 'Dashboard'   },
@@ -16,9 +18,26 @@ const NAV = [
   { to: '/manutencoes', icon: Wrench,          label: 'Manutenções' },
 ];
 
-export default function App() {
+// Componente para proteger rotas autenticadas
+function ProtectedLayout() {
   const location = useLocation();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
   const current = NAV.find(n => n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to));
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+  };
+
   return (
     <div style={{display:'flex',height:'100vh',overflow:'hidden',background:'#020617'}}>
       <aside style={{width:232,flexShrink:0,borderRight:'1px solid #1e293b',display:'flex',flexDirection:'column',background:'#0f172a'}}>
@@ -45,8 +64,30 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <div style={{padding:'12px 16px',borderTop:'1px solid #1e293b'}}>
-          <p style={{fontSize:11,color:'#334155'}}>v1.0 · Baileys (gratuito)</p>
+        <div style={{padding:'12px 16px',borderTop:'1px solid #1e293b',display:'flex',flexDirection:'column',gap:8}}>
+          <div style={{fontSize:11,color:'#94a3b8',paddingBottom:8,borderBottom:'1px solid #1e293b'}}>
+            <p style={{margin:'0 0 4px 0',color:'#64748b'}}>Conectado como:</p>
+            <p style={{margin:0,fontWeight:600}}>{user?.username || 'Admin'}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            style={{
+              display:'flex',alignItems:'center',justifyContent:'center',gap:8,
+              padding:'8px 12px',fontSize:12,fontWeight:500,
+              background:'rgba(239,68,68,.1)',color:'#fca5a5',
+              border:'1px solid rgba(239,68,68,.3)',borderRadius:6,
+              cursor:'pointer',transition:'all .15s'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.background = 'rgba(239,68,68,.2)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.background = 'rgba(239,68,68,.1)';
+            }}
+          >
+            <LogOut size={14} />
+            Sair
+          </button>
         </div>
       </aside>
       <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
@@ -67,5 +108,38 @@ export default function App() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    setIsAuthenticated(!!token);
+    setLoading(false);
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        background: '#020617',
+        color: '#fff',
+      }}>
+        Carregando...
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login />} />
+      <Route path="/*" element={isAuthenticated ? <ProtectedLayout /> : <Navigate to="/login" />} />
+    </Routes>
   );
 }

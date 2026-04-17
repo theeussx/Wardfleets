@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
+const authRoutes = require('./routes/auth');
 const veiculosRoutes = require('./routes/veiculos');
 const motoristasRoutes = require('./routes/motoristas');
 const locacoesRoutes = require('./routes/locacoes');
@@ -11,6 +12,8 @@ const pagamentosRoutes = require('./routes/pagamentos');
 const manutencoesRoutes = require('./routes/manutencoes');
 const dashboardRoutes = require('./routes/dashboard');
 const webhookRoutes = require('./routes/webhook');
+
+const authMiddleware = require('./config/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -30,14 +33,20 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-// ── Webhook Mercado Pago (raw body necessário para validação) ─
+// ── Webhook Mercado Pago (Aberto, mas validado internamente) ─
 app.use('/webhook', express.raw({ type: 'application/json' }), webhookRoutes);
 
 // ── Body parsing ─────────────────────────────────────────────
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ── Rotas da API ─────────────────────────────────────────────
+// ── Rota de Autenticação (Aberta) ─────────────────────────────
+app.use('/api/auth', authRoutes);
+
+// ── Middleware de Autenticação para as demais rotas ───────────
+app.use('/api', authMiddleware);
+
+// ── Rotas da API Protegidas ──────────────────────────────────
 app.use('/api/veiculos',    veiculosRoutes);
 app.use('/api/motoristas',  motoristasRoutes);
 app.use('/api/locacoes',    locacoesRoutes);
@@ -53,6 +62,7 @@ app.get('/health', (req, res) => {
 // ── Error handler global ──────────────────────────────────────
 app.use((err, req, res, next) => {
   console.error('❌ Erro não tratado:', err);
+  // Não envia o detalhe do erro para o cliente em produção
   res.status(500).json({ error: 'Erro interno do servidor.' });
 });
 
