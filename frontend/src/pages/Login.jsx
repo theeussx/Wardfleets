@@ -186,15 +186,7 @@ export default function Login() {
           color: '#64748b',
           textAlign: 'center',
         }}>
-          <p style={{ margin: 0, marginBottom: 8 }}>
-            Credenciais padrão (mude após o primeiro login):
-          </p>
-          <p style={{ margin: 0, color: '#94a3b8' }}>
-            Usuário: <strong>admin</strong>
-          </p>
-          <p style={{ margin: 0, color: '#94a3b8' }}>
-            Senha: <strong>admin123</strong>
-          </p>
+
         </div>
       </div>
     </div>
