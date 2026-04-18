@@ -10,7 +10,10 @@ const crypto = require('crypto');
 // Valida assinatura do webhook (segurança)
 function validarAssinatura(req) {
   const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) return true; // Em dev, pula validação
+  if (!secret) {
+    console.error('❌ MP_WEBHOOK_SECRET não configurado. Validação de webhook desativada. ISSO É UM RISCO DE SEGURANÇA EM PRODUÇÃO!');
+    return false; // Em produção, a falta do segredo deve invalidar
+  }
 
   const signature = req.headers['x-signature'];
   const requestId = req.headers['x-request-id'];
