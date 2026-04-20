@@ -19,10 +19,10 @@ api.interceptors.response.use(
 );
 
 module.exports = {
-  async buscarMotoristaPorWhatsapp(whatsapp) {
-    const numero = whatsapp.replace('@s.whatsapp.net', '').replace(/\D/g, '');
-    const { data } = await api.get('/api/motoristas');
-    return data.find(m => m.whatsapp.replace(/\D/g, '').includes(numero.slice(-9))) || null;
+  async buscarMotoristaPorWhatsapp(jid) {
+    // Envia o JID para o backend, que deve saber lidar com a normalização
+    const { data } = await api.get(`/api/motoristas/buscar?whatsapp=${encodeURIComponent(jid)}`);
+    return data;
   },
 
   async buscarLocacaoAtiva(id_motorista) {
