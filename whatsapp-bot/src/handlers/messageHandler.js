@@ -183,3 +183,4 @@ async function handleSuporte(jid, motorista, reply, sock) {
 }
 
 module.exports = { handleMessage };
+      
