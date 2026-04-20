@@ -7,6 +7,15 @@ router.get('/', async (req, res) => {
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+router.get('/buscar', async (req, res) => {
+  try {
+    const { whatsapp } = req.query;
+    if (!whatsapp) return res.status(400).json({ error: 'WhatsApp não informado.' });
+    const m = await MotoristaModel.findByWhatsapp(whatsapp);
+    res.json(m);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const m = await MotoristaModel.findById(req.params.id);
