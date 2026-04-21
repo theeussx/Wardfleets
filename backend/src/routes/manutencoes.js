@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const ManutencaoModel = require('../models/manutencaoModel');
+// FIX: Importa o controller correto para usar a lógica de notificação WhatsApp
+const manutencaoController = require('../controllers/manutencaoController');
 
 router.get('/', async (req, res) => {
   try { res.json(await ManutencaoModel.findAll(req.query)); }
@@ -20,12 +22,8 @@ router.post('/', async (req, res) => {
   catch (err) { res.status(400).json({ error: err.message }); }
 });
 
-router.patch('/:id/status', async (req, res) => {
-  try {
-    const { status, custo_estimado } = req.body;
-    const m = await ManutencaoModel.updateStatus(req.params.id, status, custo_estimado);
-    res.json(m);
-  } catch (err) { res.status(400).json({ error: err.message }); }
-});
+// FIX: Usa o controller (que notifica o WhatsApp bot) em vez de chamar o model diretamente
+router.patch('/:id/status', manutencaoController.atualizarStatus);
 
 module.exports = router;
+

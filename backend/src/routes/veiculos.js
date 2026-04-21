@@ -1,15 +1,15 @@
-// routes/veiculos.js
 const express = require('express');
 const router = express.Router();
 const VeiculoModel = require('../models/veiculoModel');
 
-router.get('/', async (req, res) => {
-  try { res.json(await VeiculoModel.findAll(req.query)); }
+// FIX: /resumo deve vir ANTES de /:id, senão o Express interpreta "resumo" como um ID
+router.get('/resumo', async (req, res) => {
+  try { res.json(await VeiculoModel.getResumo()); }
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-router.get('/resumo', async (req, res) => {
-  try { res.json(await VeiculoModel.getResumo()); }
+router.get('/', async (req, res) => {
+  try { res.json(await VeiculoModel.findAll(req.query)); }
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -42,3 +42,4 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
+

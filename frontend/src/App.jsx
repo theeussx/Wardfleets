@@ -46,7 +46,7 @@ function ProtectedLayout() {
             <div style={{width:32,height:32,borderRadius:8,background:'#22c55e',display:'flex',alignItems:'center',justifyContent:'center'}}>
               <Zap size={16} color="#fff" />
             </div>
-            <span style={{fontFamily:'Syne,sans-serif',fontSize:18,fontWeight:700,color:'#f1f5f9'}}>FleetOS</span>
+            <span style={{fontFamily:'Syne,sans-serif',fontSize:18,fontWeight:700,color:'#f1f5f9'}}>WardizittoFleets</span>
           </div>
           <p style={{fontSize:11,color:'#475569',marginTop:4,marginLeft:40}}>Gestão de Frotas</p>
         </div>
@@ -92,7 +92,7 @@ function ProtectedLayout() {
       </aside>
       <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
         <header style={{height:52,borderBottom:'1px solid #1e293b',background:'rgba(15,23,42,.9)',display:'flex',alignItems:'center',padding:'0 24px',gap:6,flexShrink:0}}>
-          <span style={{fontSize:13,color:'#475569'}}>FleetOS</span>
+          <span style={{fontSize:13,color:'#475569'}}>WardizittoFleets</span>
           <ChevronRight size={13} color="#334155" />
           <span style={{fontSize:13,color:'#cbd5e1',fontWeight:500}}>{current?.label}</span>
         </header>

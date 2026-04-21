@@ -19,7 +19,6 @@ api.interceptors.response.use(
   (res) => res.data,
   (err) => {
     if (err.response?.status === 401) {
-      // Token expirado ou inválido
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
@@ -43,6 +42,8 @@ export default {
   criarVeiculo: (data) => api.post('/veiculos', data),
   atualizarVeiculo: (id, data) => api.put('/veiculos/' + id, data),
   deletarVeiculo: (id) => api.delete('/veiculos/' + id),
+  // FIX: nova função que busca apenas veículos disponíveis para abrir chamado
+  getVeiculosParaManutencao: () => api.get('/veiculos', { params: { excluir_status: 'manutencao' } }),
 
   // ── Motoristas ────────────────────────────────────────────
   getMotoristas: (search) => api.get('/motoristas', { params: { search } }),
@@ -68,3 +69,4 @@ export default {
   atualizarStatusManutencao: (id, status, custo) =>
     api.patch('/manutencoes/' + id + '/status', { status, custo_estimado: custo }),
 };
+

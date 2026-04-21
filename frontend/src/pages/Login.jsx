@@ -56,7 +56,7 @@ export default function Login() {
             color: '#fff',
             marginBottom: 8,
           }}>
-            🚗 WardizittoFleets
+             WardizittoFleets
           </div>
           <p style={{
             fontSize: 14,

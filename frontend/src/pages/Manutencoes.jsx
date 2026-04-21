@@ -14,7 +14,8 @@ export default function Manutencoes() {
   const [modal, setModal] = useState(false);
   const [modalStatus, setModalStatus] = useState(null);
   const [form, setForm] = useState({ id_veiculo:'', descricao_problema:'', custo_estimado:'' });
-  const [formStatus, setFormStatus] = useState({ status:'em_reparo', custo_estimado:'' });
+  // FIX: status inicial era 'em_reparo' → correto é 'em_andamento' (conforme banco)
+  const [formStatus, setFormStatus] = useState({ status:'em_andamento', custo_estimado:'' });
   const [saving, setSaving] = useState(false);
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState('');
@@ -23,10 +24,20 @@ export default function Manutencoes() {
     setLoading(true);
     Promise.all([
       api.getManutencoes(filtro ? { status: filtro } : {}),
-      api.getVeiculos(),
-    ]).then(([m, v]) => { setManutencoes(m); setVeiculos(v); })
-      .catch(console.error).finally(() => setLoading(false));
+      api.getVeiculosParaManutencao(),
+    ])
+      .then(([m, v]) => {
+        setManutencoes(Array.isArray(m) ? m : []);
+        setVeiculos(Array.isArray(v) ? v : []);
+      })
+      .catch(err => {
+        console.error('Erro ao carregar:', err);
+        setManutencoes([]);
+        setVeiculos([]);
+      })
+      .finally(() => setLoading(false));
   };
+
   useEffect(load, [filtro]);
 
   const salvar = async () => {
@@ -62,11 +73,17 @@ export default function Manutencoes() {
         }
       />
 
-      {/* Filtros */}
+      {/* Filtros — FIX: valores batem com o ENUM real do banco */}
       <div style={{ display:'flex', gap:8, marginBottom:16 }}>
-        {['','aberto','em_reparo','concluido'].map(s => (
-          <Btn key={s} size="sm" variant={filtro===s?'primary':'secondary'} onClick={() => setFiltro(s)}>
-            {s===''?'Todos': s==='aberto'?'Abertos': s==='em_reparo'?'Em Reparo':'Concluídos'}
+        {[
+          { val:'',            label:'Todos' },
+          { val:'pendente',    label:'Pendentes' },
+          { val:'em_andamento',label:'Em Andamento' },
+          { val:'concluido',   label:'Concluídos' },
+          { val:'cancelado',   label:'Cancelados' },
+        ].map(s => (
+          <Btn key={s.val} size="sm" variant={filtro===s.val?'primary':'secondary'} onClick={() => setFiltro(s.val)}>
+            {s.label}
           </Btn>
         ))}
       </div>
@@ -84,12 +101,22 @@ export default function Manutencoes() {
                   {m.descricao_problema}
                 </span>,
                 fmtVal(m.custo_estimado),
-                <span style={{ fontSize:11, color:C.muted }}>{fmtData(m.data_abertura)}</span>,
+                // FIX: campo era data_abertura → correto é data_criacao
+                <span style={{ fontSize:11, color:C.muted }}>{fmtData(m.data_criacao)}</span>,
                 <span style={{ fontSize:11, color:C.muted }}>{fmtData(m.data_conclusao)}</span>,
                 <Badge status={m.status} />,
-                m.status !== 'concluido' && (
-                  <Btn size="sm" variant="secondary" onClick={() => { setModalStatus(m); setFormStatus({ status: m.status === 'aberto' ? 'em_reparo' : 'concluido', custo_estimado: m.custo_estimado || '' }); }}>
-                    {m.status === 'aberto' ? <><Wrench size={13} /> Iniciar</> : <><CheckCircle size={13} /> Concluir</>}
+                m.status !== 'concluido' && m.status !== 'cancelado' && (
+                  <Btn size="sm" variant="secondary" onClick={() => {
+                    setModalStatus(m);
+                    // FIX: próximo status correto conforme ENUM do banco
+                    setFormStatus({
+                      status: m.status === 'pendente' ? 'em_andamento' : 'concluido',
+                      custo_estimado: m.custo_estimado || ''
+                    });
+                  }}>
+                    {m.status === 'pendente'
+                      ? <><Wrench size={13} /> Iniciar</>
+                      : <><CheckCircle size={13} /> Concluir</>}
                   </Btn>
                 ),
               ]}
@@ -102,9 +129,20 @@ export default function Manutencoes() {
         <Modal title="Abrir Chamado de Manutenção" onClose={() => setModal(false)}>
           <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
             <Select label="Veículo *" value={form.id_veiculo} onChange={e => setForm({...form, id_veiculo:e.target.value})}>
-              <option value="">Selecione...</option>
-              {veiculos.map(v => <option key={v.id} value={v.id}>{v.marca} {v.modelo} ({v.placa}) — {v.status}</option>)}
+              <option value="">
+                {veiculos.length === 0 ? 'Nenhum veículo disponível' : 'Selecione...'}
+              </option>
+              {veiculos.map(v => (
+                <option key={v.id} value={v.id}>
+                  {v.marca} {v.modelo} ({v.placa}) — {v.status}
+                </option>
+              ))}
             </Select>
+            {veiculos.length === 0 && (
+              <p style={{ color:'#f59e0b', fontSize:12, margin:0 }}>
+                ⚠️ Todos os veículos já estão em manutenção ou não há veículos cadastrados.
+              </p>
+            )}
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
               <label style={{ fontSize:12, fontWeight:500, color:C.muted }}>Descrição do Problema *</label>
               <textarea
@@ -121,7 +159,7 @@ export default function Manutencoes() {
             {erro && <p style={{ color:'#ef4444', fontSize:13, margin:0 }}>{erro}</p>}
             <div style={{ display:'flex', gap:8, justifyContent:'flex-end' }}>
               <Btn variant="secondary" onClick={() => setModal(false)}>Cancelar</Btn>
-              <Btn onClick={salvar} disabled={saving}>{saving?'Salvando...':'Abrir Chamado'}</Btn>
+              <Btn onClick={salvar} disabled={saving || veiculos.length === 0}>{saving?'Salvando...':'Abrir Chamado'}</Btn>
             </div>
           </div>
         </Modal>
@@ -135,9 +173,11 @@ export default function Manutencoes() {
               <p style={{ margin:'0 0 4px', fontSize:12, color:C.muted }}>Problema:</p>
               <p style={{ margin:0, fontSize:13, color:C.text }}>{modalStatus.descricao_problema}</p>
             </div>
+            {/* FIX: opções de status batem com o ENUM real do banco */}
             <Select label="Novo Status" value={formStatus.status} onChange={e => setFormStatus({...formStatus, status:e.target.value})}>
-              {modalStatus.status === 'aberto' && <option value="em_reparo">Em Reparo</option>}
+              {modalStatus.status === 'pendente' && <option value="em_andamento">Em Andamento</option>}
               {modalStatus.status !== 'concluido' && <option value="concluido">Concluído</option>}
+              {modalStatus.status !== 'cancelado' && <option value="cancelado">Cancelado</option>}
             </Select>
             <Input label="Custo Real (R$)" type="number" step="0.01" value={formStatus.custo_estimado}
               onChange={e => setFormStatus({...formStatus, custo_estimado:e.target.value})} />
@@ -158,3 +198,4 @@ export default function Manutencoes() {
     </>
   );
 }
+

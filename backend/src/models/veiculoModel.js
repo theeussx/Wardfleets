@@ -10,6 +10,13 @@ const VeiculoModel = {
       conditions.push('status = ?');
       params.push(filters.status);
     }
+
+    // FIX: suporte para excluir um status específico (ex: excluir_status=manutencao)
+    if (filters.excluir_status) {
+      conditions.push('status != ?');
+      params.push(filters.excluir_status);
+    }
+
     if (conditions.length) query += ' WHERE ' + conditions.join(' AND ');
     query += ' ORDER BY data_cadastro DESC';
 
@@ -57,7 +64,6 @@ const VeiculoModel = {
   },
 
   async delete(id) {
-    // Verifica se tem locação ativa
     const [locacoes] = await db.query(
       "SELECT id FROM locacoes WHERE id_veiculo = ? AND status = 'ativo'",
       [id]
@@ -84,3 +90,4 @@ const VeiculoModel = {
 };
 
 module.exports = VeiculoModel;
+
