@@ -1,5 +1,5 @@
 import { Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Car, Users, CreditCard, Wrench, FileText, ChevronRight, Zap, LogOut } from 'lucide-react';
+import { LayoutDashboard, Car, Users, CreditCard, Wrench, FileText, Zap, LogOut, Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
 import Veiculos from './pages/Veiculos';
@@ -18,17 +18,41 @@ const NAV = [
   { to: '/manutencoes', icon: Wrench,          label: 'Manutenções' },
 ];
 
-// Componente para proteger rotas autenticadas
+const C = {
+  bg: '#020617',
+  surface: '#0f172a',
+  border: '#1e293b',
+  text: '#f1f5f9',
+  muted: '#94a3b8',
+  green: '#22c55e',
+};
+
+function Logo() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ width: 32, height: 32, borderRadius: 8, background: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Zap size={16} color="#fff" />
+      </div>
+      <div>
+        <span style={{ fontFamily: 'Syne,sans-serif', fontSize: 16, fontWeight: 700, color: C.text, display: 'block', lineHeight: 1.1 }}>WardizittoFleets</span>
+        <span style={{ fontSize: 10, color: '#475569' }}>Gestão de Frotas</span>
+      </div>
+    </div>
+  );
+}
+
 function ProtectedLayout() {
   const location = useLocation();
   const [user, setUser] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+    if (storedUser) setUser(JSON.parse(storedUser));
   }, []);
+
+  // Fecha sidebar ao navegar no mobile
+  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
 
   const current = NAV.find(n => n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to));
 
@@ -38,75 +62,174 @@ function ProtectedLayout() {
     window.location.href = '/login';
   };
 
+  const navLinkStyle = (isActive) => ({
+    display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
+    borderRadius: 8, fontSize: 13, fontWeight: 500, textDecoration: 'none',
+    marginBottom: 2, transition: 'all .15s',
+    background: isActive ? 'rgba(34,197,94,.12)' : 'transparent',
+    color: isActive ? '#4ade80' : C.muted,
+    border: isActive ? '1px solid rgba(34,197,94,.25)' : '1px solid transparent',
+  });
+
   return (
-    <div style={{display:'flex',height:'100vh',overflow:'hidden',background:'#020617'}}>
-      <aside style={{width:232,flexShrink:0,borderRight:'1px solid #1e293b',display:'flex',flexDirection:'column',background:'#0f172a'}}>
-        <div style={{padding:'20px 24px',borderBottom:'1px solid #1e293b'}}>
-          <div style={{display:'flex',alignItems:'center',gap:8}}>
-            <div style={{width:32,height:32,borderRadius:8,background:'#22c55e',display:'flex',alignItems:'center',justifyContent:'center'}}>
-              <Zap size={16} color="#fff" />
-            </div>
-            <span style={{fontFamily:'Syne,sans-serif',fontSize:18,fontWeight:700,color:'#f1f5f9'}}>WardizittoFleets</span>
-          </div>
-          <p style={{fontSize:11,color:'#475569',marginTop:4,marginLeft:40}}>Gestão de Frotas</p>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: C.bg }}>
+
+      {/* ── Overlay mobile ── */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)',
+            zIndex: 40, display: 'none',
+          }}
+          className="mobile-overlay"
+        />
+      )}
+
+      {/* ── Sidebar desktop + drawer mobile ── */}
+      <aside style={{
+        width: 232, flexShrink: 0, borderRight: `1px solid ${C.border}`,
+        display: 'flex', flexDirection: 'column', background: C.surface,
+        // Mobile: posição fixa com slide
+        position: 'var(--sidebar-pos, relative)',
+        top: 0, left: 0, height: '100%', zIndex: 50,
+        transform: 'var(--sidebar-transform, none)',
+        transition: 'transform .25s ease',
+      }}
+        className={`app-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}
+      >
+        <div style={{ padding: '20px 24px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Logo />
+          {/* Botão fechar só no mobile */}
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="sidebar-close-btn"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: 4, display: 'none' }}
+          >
+            <X size={18} />
+          </button>
         </div>
-        <nav style={{flex:1,padding:'12px 12px',overflowY:'auto'}}>
-          {NAV.map(({to,icon:Icon,label}) => (
-            <NavLink key={to} to={to} end={to==='/'} style={({isActive})=>({
-              display:'flex',alignItems:'center',gap:10,padding:'10px 12px',
-              borderRadius:8,fontSize:13,fontWeight:500,textDecoration:'none',
-              marginBottom:2,transition:'all .15s',
-              background: isActive ? 'rgba(34,197,94,.12)' : 'transparent',
-              color: isActive ? '#4ade80' : '#94a3b8',
-              border: isActive ? '1px solid rgba(34,197,94,.25)' : '1px solid transparent',
-            })}>
+
+        <nav style={{ flex: 1, padding: '12px 12px', overflowY: 'auto' }}>
+          {NAV.map(({ to, icon: Icon, label }) => (
+            <NavLink key={to} to={to} end={to === '/'} style={({ isActive }) => navLinkStyle(isActive)}>
               <Icon size={16} />{label}
             </NavLink>
           ))}
         </nav>
-        <div style={{padding:'12px 16px',borderTop:'1px solid #1e293b',display:'flex',flexDirection:'column',gap:8}}>
-          <div style={{fontSize:11,color:'#94a3b8',paddingBottom:8,borderBottom:'1px solid #1e293b'}}>
-            <p style={{margin:'0 0 4px 0',color:'#64748b'}}>Conectado como:</p>
-            <p style={{margin:0,fontWeight:600}}>{user?.username || 'Admin'}</p>
+
+        <div style={{ padding: '12px 16px', borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ fontSize: 11, color: C.muted, paddingBottom: 8, borderBottom: `1px solid ${C.border}` }}>
+            <p style={{ margin: '0 0 4px 0', color: '#64748b' }}>Conectado como:</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>{user?.username || 'Admin'}</p>
           </div>
           <button
             onClick={handleLogout}
             style={{
-              display:'flex',alignItems:'center',justifyContent:'center',gap:8,
-              padding:'8px 12px',fontSize:12,fontWeight:500,
-              background:'rgba(239,68,68,.1)',color:'#fca5a5',
-              border:'1px solid rgba(239,68,68,.3)',borderRadius:6,
-              cursor:'pointer',transition:'all .15s'
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = 'rgba(239,68,68,.2)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = 'rgba(239,68,68,.1)';
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              padding: '8px 12px', fontSize: 12, fontWeight: 500,
+              background: 'rgba(239,68,68,.1)', color: '#fca5a5',
+              border: '1px solid rgba(239,68,68,.3)', borderRadius: 6,
+              cursor: 'pointer', transition: 'all .15s',
             }}
           >
-            <LogOut size={14} />
-            Sair
+            <LogOut size={14} /> Sair
           </button>
         </div>
       </aside>
-      <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
-        <header style={{height:52,borderBottom:'1px solid #1e293b',background:'rgba(15,23,42,.9)',display:'flex',alignItems:'center',padding:'0 24px',gap:6,flexShrink:0}}>
-          <span style={{fontSize:13,color:'#475569'}}>WardizittoFleets</span>
-          <ChevronRight size={13} color="#334155" />
-          <span style={{fontSize:13,color:'#cbd5e1',fontWeight:500}}>{current?.label}</span>
+
+      {/* ── Conteúdo principal ── */}
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
+
+        {/* Header */}
+        <header style={{
+          height: 52, borderBottom: `1px solid ${C.border}`,
+          background: 'rgba(15,23,42,.9)', display: 'flex', alignItems: 'center',
+          padding: '0 16px', gap: 10, flexShrink: 0,
+        }}>
+          {/* Botão hambúrguer — só aparece no mobile via CSS */}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="hamburger-btn"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: C.muted, padding: 4, display: 'none', flexShrink: 0,
+            }}
+          >
+            <Menu size={20} />
+          </button>
+          <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-prefix">WardizittoFleets</span>
+          <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-sep">›</span>
+          <span style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{current?.label}</span>
         </header>
-        <div style={{flex:1,overflowY:'auto',padding:24}}>
+
+        {/* Área de conteúdo — padding-bottom no mobile para o bottom nav */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: 24 }} className="main-content">
           <Routes>
-            <Route path="/"             element={<Dashboard />} />
-            <Route path="/veiculos/*"   element={<Veiculos />} />
-            <Route path="/motoristas/*" element={<Motoristas />} />
-            <Route path="/locacoes/*"   element={<Locacoes />} />
-            <Route path="/pagamentos/*" element={<Pagamentos />} />
-            <Route path="/manutencoes/*"element={<Manutencoes />} />
+            <Route path="/"              element={<Dashboard />} />
+            <Route path="/veiculos/*"    element={<Veiculos />} />
+            <Route path="/motoristas/*"  element={<Motoristas />} />
+            <Route path="/locacoes/*"    element={<Locacoes />} />
+            <Route path="/pagamentos/*"  element={<Pagamentos />} />
+            <Route path="/manutencoes/*" element={<Manutencoes />} />
           </Routes>
         </div>
+
+        {/* ── Bottom Nav mobile ── */}
+        <nav className="bottom-nav" style={{
+          display: 'none', borderTop: `1px solid ${C.border}`,
+          background: C.surface, padding: '6px 0 2px',
+        }}>
+          {NAV.map(({ to, icon: Icon, label }) => (
+            <NavLink key={to} to={to} end={to === '/'}
+              style={({ isActive }) => ({
+                display: 'flex', flexDirection: 'column', alignItems: 'center',
+                gap: 3, padding: '6px 4px', flex: 1, textDecoration: 'none',
+                color: isActive ? '#4ade80' : '#475569',
+                fontSize: 9, fontWeight: isActive ? 600 : 400,
+                transition: 'color .15s',
+              })}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
       </main>
+
+      {/* ── CSS responsivo inline ── */}
+      <style>{`
+        @media (max-width: 768px) {
+          .app-sidebar {
+            position: fixed !important;
+            transform: translateX(-100%) !important;
+            height: 100% !important;
+            z-index: 50 !important;
+          }
+          .app-sidebar.sidebar-open {
+            transform: translateX(0) !important;
+          }
+          .mobile-overlay {
+            display: block !important;
+          }
+          .sidebar-close-btn {
+            display: block !important;
+          }
+          .hamburger-btn {
+            display: block !important;
+          }
+          .breadcrumb-prefix, .breadcrumb-sep {
+            display: none !important;
+          }
+          .bottom-nav {
+            display: flex !important;
+          }
+          .main-content {
+            padding: 16px !important;
+            padding-bottom: 80px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
@@ -123,14 +246,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100vh',
-        background: '#020617',
-        color: '#fff',
-      }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: C.bg, color: '#fff' }}>
         Carregando...
       </div>
     );
@@ -143,3 +259,4 @@ export default function App() {
     </Routes>
   );
 }
+

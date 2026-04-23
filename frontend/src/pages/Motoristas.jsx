@@ -1,12 +1,57 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, RefreshCw, History, ExternalLink } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, History, ExternalLink, Users } from 'lucide-react';
 import { PageHeader, Card, Badge, Btn, Table, Modal, Input, C_THEME as C } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 import dayjs from 'dayjs';
 
-const EMPTY = { nome:'', whatsapp:'', cpf:'', cnh:'', endereco:'' };
+const EMPTY = { nome: '', whatsapp: '', cpf: '', cnh: '', endereco: '' };
 const fmtData = d => d ? dayjs(d).format('DD/MM/YYYY') : '—';
-const fmtVal = v => 'R$ ' + parseFloat(v||0).toFixed(2).replace('.',',');
+const fmtVal = v => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
+
+function MotoristaCard({ m, onEdit, onHistorico }) {
+  const dias = m.proximo_vencimento ? dayjs(m.proximo_vencimento).diff(dayjs(), 'day') : null;
+  const corVenc = dias === null ? C.muted : dias < 0 ? '#ef4444' : dias <= 2 ? '#eab308' : C.muted;
+
+  return (
+    <div style={{
+      background: '#0f172a', border: '1px solid #334155', borderRadius: 10,
+      padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12,
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: 15, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</p>
+          <a href={`https://wa.me/55${m.whatsapp.replace(/\D/g, '')}`} target="_blank"
+            style={{ color: '#4ade80', textDecoration: 'none', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+            {m.whatsapp} <ExternalLink size={11} />
+          </a>
+        </div>
+        <Badge status={m.locacao_status || 'finalizado'} />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12 }}>
+        <div>
+          <p style={{ margin: 0, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: .4 }}>Veículo</p>
+          <p style={{ margin: '2px 0 0', color: C.text }}>
+            {m.placa ? `${m.veiculo_modelo} (${m.placa})` : <span style={{ color: C.muted }}>Sem veículo</span>}
+          </p>
+        </div>
+        <div>
+          <p style={{ margin: 0, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: .4 }}>Vencimento</p>
+          <p style={{ margin: '2px 0 0', color: corVenc }}>
+            {m.proximo_vencimento ? fmtData(m.proximo_vencimento) : '—'}
+            {dias !== null && dias < 0 && ` (${Math.abs(dias)}d atraso)`}
+            {dias === 0 && ' (hoje)'}
+          </p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <Btn size="sm" variant="secondary" onClick={() => onHistorico(m)}><History size={13} /> Histórico</Btn>
+        <Btn size="sm" variant="secondary" onClick={() => onEdit(m)}><Pencil size={13} /></Btn>
+      </div>
+    </div>
+  );
+}
 
 export default function Motoristas() {
   const [motoristas, setMotoristas] = useState([]);
@@ -19,13 +64,13 @@ export default function Motoristas() {
   const [histMotorista, setHistMotorista] = useState(null);
   const [historico, setHistorico] = useState([]);
 
-  const load = (s = busca) => {
+  const load = (s = '') => {
     setLoading(true);
-    api.getMotoristas(s).then(setMotoristas).catch(console.error).finally(() => setLoading(false));
+    api.getMotoristas(s).then(m => setMotoristas(Array.isArray(m) ? m : [])).catch(console.error).finally(() => setLoading(false));
   };
-  useEffect(() => { load(''); }, []);
+  useEffect(() => load(''), []);
 
-  const abrir = (m = null) => { setForm(m ? {...m} : EMPTY); setErro(''); setModal(m ? 'edit' : 'create'); };
+  const abrir = (m = null) => { setForm(m ? { ...m } : EMPTY); setErro(''); setModal(m ? 'edit' : 'create'); };
   const fechar = () => { setModal(null); setErro(''); };
 
   const salvar = async () => {
@@ -41,13 +86,8 @@ export default function Motoristas() {
 
   const verHistorico = async (m) => {
     setHistMotorista(m);
-    const h = await api.getPagamentosMotorista(m.id);
-    setHistorico(h);
-  };
-
-  const diasParaVencer = (data) => {
-    if (!data) return null;
-    return dayjs(data).diff(dayjs(), 'day');
+    try { const h = await api.getPagamentosMotorista(m.id); setHistorico(h); }
+    catch { setHistorico([]); }
   };
 
   const exibidos = motoristas.filter(m =>
@@ -58,71 +98,59 @@ export default function Motoristas() {
     <>
       <PageHeader
         title="Motoristas"
-        sub={`${motoristas.length} motorista(s) cadastrado(s)`}
+        sub={`${motoristas.length} cadastrado(s)`}
         action={
-          <div style={{ display:'flex', gap:8 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
             <Btn variant="secondary" size="sm" onClick={() => load('')}><RefreshCw size={14} /></Btn>
-            <Btn size="sm" onClick={() => abrir()}><Plus size={14} /> Novo Motorista</Btn>
+            <Btn size="sm" onClick={() => abrir()}><Plus size={14} /> Novo</Btn>
           </div>
         }
       />
 
-      <Card style={{ marginBottom:16 }}>
+      <div style={{ marginBottom: 16 }}>
         <input
-          placeholder="Buscar por nome, WhatsApp ou CPF..."
+          placeholder="Buscar nome, WhatsApp ou CPF..."
           value={busca}
           onChange={e => { setBusca(e.target.value); load(e.target.value); }}
-          style={{ background:'#0f172a', border:`1px solid ${C.border}`, borderRadius:8,
-            padding:'8px 14px', color:C.text, fontSize:13, width:'100%', outline:'none',
-            fontFamily:'DM Sans,sans-serif', boxSizing:'border-box' }}
+          style={{
+            background: '#1e293b', border: '1px solid #334155', borderRadius: 8,
+            padding: '10px 14px', color: C.text, fontSize: 14, width: '100%',
+            outline: 'none', fontFamily: 'DM Sans,sans-serif', boxSizing: 'border-box',
+          }}
         />
-      </Card>
+      </div>
 
-      <Card style={{ padding:0 }}>
-        {loading
-          ? <p style={{ padding:40, textAlign:'center', color:C.muted }}>Carregando...</p>
-          : <Table
-              cols={['Motorista', 'WhatsApp', 'CPF', 'Veículo', 'Vencimento', 'Status', 'Ações']}
-              rows={exibidos}
-              renderRow={m => {
-                const dias = diasParaVencer(m.proximo_vencimento);
-                return [
-                  <span style={{ fontWeight:600, color:C.text }}>{m.nome}</span>,
-                  <a href={`https://wa.me/55${m.whatsapp.replace(/\D/g,'')}`} target="_blank"
-                    style={{ color:'#4ade80', textDecoration:'none', fontSize:12, display:'flex', alignItems:'center', gap:4 }}>
-                    {m.whatsapp} <ExternalLink size={11} />
-                  </a>,
-                  <span style={{ fontFamily:'JetBrains Mono,monospace', fontSize:11, color:'#94a3b8' }}>{m.cpf}</span>,
-                  m.placa ? `${m.veiculo_modelo} (${m.placa})` : <span style={{ color:C.muted }}>Sem veículo</span>,
-                  m.proximo_vencimento
-                    ? <span style={{ color: dias < 0 ? '#ef4444' : dias <= 2 ? '#eab308' : C.muted, fontSize:12 }}>
-                        {fmtData(m.proximo_vencimento)} {dias < 0 ? `(${Math.abs(dias)}d atraso)` : dias === 0 ? '(hoje)' : ''}
-                      </span>
-                    : <span style={{ color:C.muted }}>—</span>,
-                  <Badge status={m.locacao_status || 'finalizado'} />,
-                  <div style={{ display:'flex', gap:6 }}>
-                    <Btn size="sm" variant="secondary" onClick={() => verHistorico(m)}><History size={13} /></Btn>
-                    <Btn size="sm" variant="secondary" onClick={() => abrir(m)}><Pencil size={13} /></Btn>
-                  </div>,
-                ];
-              }}
-            />
-        }
-      </Card>
+      {loading
+        ? <p style={{ textAlign: 'center', color: C.muted, padding: 40 }}>Carregando...</p>
+        : exibidos.length === 0
+          ? (
+            <Card style={{ textAlign: 'center', padding: '40px 24px' }}>
+              <Users size={32} color={C.muted} style={{ marginBottom: 12 }} />
+              <p style={{ margin: 0, color: C.muted }}>Nenhum motorista encontrado.</p>
+            </Card>
+          )
+          : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {exibidos.map(m => (
+                <MotoristaCard key={m.id} m={m} onEdit={abrir} onHistorico={verHistorico} />
+              ))}
+            </div>
+          )
+      }
 
       {/* Modal criar/editar */}
       {modal && (
         <Modal title={modal === 'create' ? 'Novo Motorista' : 'Editar Motorista'} onClose={fechar}>
-          <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-            <Input label="Nome completo *" value={form.nome} onChange={e => setForm({...form, nome:e.target.value})} />
-            <Input label="WhatsApp *" value={form.whatsapp} onChange={e => setForm({...form, whatsapp:e.target.value})} placeholder="(81) 99999-9999" />
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-              <Input label="CPF *" value={form.cpf} onChange={e => setForm({...form, cpf:e.target.value})} placeholder="000.000.000-00" />
-              <Input label="CNH *" value={form.cnh} onChange={e => setForm({...form, cnh:e.target.value})} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <Input label="Nome completo *" value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} />
+            <Input label="WhatsApp *" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} placeholder="(81) 99999-9999" />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <Input label="CPF *" value={form.cpf} onChange={e => setForm({ ...form, cpf: e.target.value })} placeholder="000.000.000-00" />
+              <Input label="CNH *" value={form.cnh} onChange={e => setForm({ ...form, cnh: e.target.value })} />
             </div>
-            <Input label="Endereço" value={form.endereco} onChange={e => setForm({...form, endereco:e.target.value})} />
-            {erro && <p style={{ color:'#ef4444', fontSize:13, margin:0 }}>{erro}</p>}
-            <div style={{ display:'flex', gap:8, justifyContent:'flex-end', marginTop:4 }}>
+            <Input label="Endereço" value={form.endereco} onChange={e => setForm({ ...form, endereco: e.target.value })} />
+            {erro && <p style={{ color: '#ef4444', fontSize: 13, margin: 0 }}>{erro}</p>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Btn variant="secondary" onClick={fechar}>Cancelar</Btn>
               <Btn onClick={salvar} disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Btn>
             </div>
@@ -130,19 +158,17 @@ export default function Motoristas() {
         </Modal>
       )}
 
-      {/* Modal histórico de pagamentos */}
+      {/* Modal histórico */}
       {histMotorista && (
-        <Modal title={`Histórico — ${histMotorista.nome}`} onClose={() => { setHistMotorista(null); setHistorico([]); }} width={560}>
+        <Modal title={`Histórico — ${histMotorista.nome}`} onClose={() => { setHistMotorista(null); setHistorico([]); }}>
           {historico.length === 0
-            ? <p style={{ color:C.muted, textAlign:'center', padding:20 }}>Nenhum pagamento encontrado.</p>
+            ? <p style={{ color: C.muted, textAlign: 'center', padding: 20 }}>Nenhum pagamento encontrado.</p>
             : <Table
-                cols={['Data', 'Valor', 'Plano', 'Método', 'Status']}
+                cols={['Data', 'Valor', 'Status']}
                 rows={historico}
                 renderRow={p => [
                   fmtData(p.data_pagamento || p.data_criacao),
-                  fmtVal(p.valor),
-                  <Badge status={p.tipo_plano} />,
-                  p.metodo_pagamento || '—',
+                  <strong style={{ color: p.status === 'aprovado' ? '#4ade80' : C.text }}>{fmtVal(p.valor)}</strong>,
                   <Badge status={p.status} />,
                 ]}
               />
@@ -152,3 +178,4 @@ export default function Motoristas() {
     </>
   );
 }
+
