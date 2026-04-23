@@ -1,4 +1,5 @@
-const jwt = require('jsonwebtoken');
+const jwt = require("jsonwebtoken");
+const { isBlacklisted } = require("./tokenBlacklist");
 
 const authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -15,6 +16,10 @@ const authMiddleware = (req, res, next) => {
 
   const [scheme, token] = parts;
 
+  if (isBlacklisted(token)) {
+    return res.status(401).json({ error: 'Token invalidado.' });
+  }
+
   if (!/^Bearer$/i.test(scheme)) {
     return res.status(401).json({ error: 'Token malformatado.' });
   }
@@ -30,3 +35,4 @@ const authMiddleware = (req, res, next) => {
 };
 
 module.exports = authMiddleware;
+

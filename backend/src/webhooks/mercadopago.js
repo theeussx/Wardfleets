@@ -46,13 +46,10 @@ async function notificarBot(tipo, dados) {
 }
 
 router.post('/mercadopago', async (req, res) => {
-  // Responde IMEDIATAMENTE com 200 (exigência MP para não reenviar)
-  res.status(200).send('OK');
-
   try {
     if (!validarAssinatura(req)) {
-      console.warn('⚠️ Webhook com assinatura inválida. Ignorando.');
-      return;
+      console.warn('⚠️ Webhook com assinatura inválida. Rejeitando requisição.');
+      return res.status(403).send('Assinatura inválida');
     }
 
     const body = JSON.parse(req.body.toString('utf8'));
@@ -96,12 +93,19 @@ router.post('/mercadopago', async (req, res) => {
         }
       }
 
-      // 2. Avança data de vencimento
-      const novoVencimento = locacao.tipo_plano === 'semanal'
-        ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
-        : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
+      // 2. Avança data de vencimento SOMENTE SE o pagamento ainda não foi processado para esta locação
+      // Verifica se o pagamento já foi associado a esta locação e aprovado.
+      // A verificação de `pagamento` aqui é crucial para idempotência no avanço do vencimento.
+      if (pagamento && pagamento.status !== 'aprovado') {
+        const novoVencimento = locacao.tipo_plano === 'semanal'
+          ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
+          : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
 
-      await LocacaoModel.atualizarVencimento(id_locacao, novoVencimento);
+        await LocacaoModel.atualizarVencimento(id_locacao, novoVencimento);
+        console.log(`✅ Vencimento da locação #${id_locacao} atualizado para ${novoVencimento}`);
+      } else if (pagamento && pagamento.status === 'aprovado') {
+        console.log(`⚠️ Pagamento ${pagamento.id} já processado e aprovado para locação #${id_locacao}. Vencimento não alterado.`);
+      }
 
       // 3. Notifica motorista via bot
       await notificarBot('pagamento_aprovado', {
@@ -122,11 +126,17 @@ router.post('/mercadopago', async (req, res) => {
     } else if (status === 'cancelled') {
       if (pagamento) await PagamentoModel.expirar(pagamento.id);
     }
+    // Responde com 200 OK após o processamento bem-sucedido
+    if (!res.headersSent) {
+      res.status(200).send('OK');
+    }
 
   } catch (err) {
     console.error('❌ Erro no webhook:', err.message);
+    if (!res.headersSent) {
+      res.status(500).send('Erro interno do servidor');
+    }
   }
 });
 
 module.exports = router;
-                                              

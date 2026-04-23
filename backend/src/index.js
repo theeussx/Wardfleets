@@ -26,12 +26,22 @@ app.use(cors({
 }));
 
 // Rate limiting global
-const limiter = rateLimit({
+const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
   max: 200,
   message: { error: 'Muitas requisições. Tente novamente em 15 minutos.' },
 });
-app.use('/api', limiter);
+
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutos
+  max: 5, // 5 tentativas em 5 minutos
+  message: { error: 'Muitas tentativas de login. Tente novamente em 5 minutos.' },
+  standardHeaders: true, // Retorna informações de limite nas headers
+  legacyHeaders: false, // Desabilita X-RateLimit-*-Headers
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', authLimiter); // Aplica o limiter específico para login
 
 // ── Webhook Mercado Pago (Aberto, mas validado internamente) ─
 app.use('/webhook', express.raw({ type: 'application/json' }), webhookRoutes);
@@ -72,3 +82,4 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+

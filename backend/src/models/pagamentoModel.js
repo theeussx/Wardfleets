@@ -53,6 +53,17 @@ const PagamentoModel = {
   },
 
   async aprovar(id, { mp_payment_id, metodo_pagamento }) {
+    // Verifica o status atual do pagamento antes de aprovar
+    const [currentPayment] = await db.query(
+      'SELECT status FROM pagamentos WHERE id = ?',
+      [id]
+    );
+
+    if (currentPayment[0] && currentPayment[0].status === 'aprovado') {
+      console.log(`⚠️ Pagamento ${id} já está aprovado. Ignorando re-aprovação.`);
+      return; // Já aprovado, não faz nada
+    }
+
     await db.query(
       `UPDATE pagamentos
        SET status = 'aprovado', mp_payment_id = ?, metodo_pagamento = ?, data_pagamento = NOW()
@@ -99,3 +110,4 @@ const PagamentoModel = {
 };
 
 module.exports = PagamentoModel;
+
