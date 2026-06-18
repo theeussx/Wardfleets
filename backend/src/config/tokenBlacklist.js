@@ -9,5 +9,4 @@ const isBlacklisted = (token) => {
 };
 
 module.exports = { addToBlacklist, isBlacklisted };
-};
 

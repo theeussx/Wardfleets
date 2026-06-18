@@ -39,7 +39,7 @@ temp/
 # =========================
 # Banco de dados / dumps
 # =========================
-*.sql
+wardfleets.session.sql
 *.sqlite
 *.sqlite3
 dump.sql
