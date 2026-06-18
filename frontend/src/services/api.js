@@ -1,6 +1,8 @@
 import axios from 'axios';
-const API_URL = import.meta.env.VITE_API_URL || '/api';
-const api = axios.create({ baseURL: API_URL, timeout: 10000 });
+const api = axios.create({ 
+  baseURL: import.meta.env.VITE_API_URL || 'https://uber99.onrender.com/api', 
+  timeout: 10000 
+} );
 
 // Interceptor para adicionar o token JWT em todas as requisições
 api.interceptors.request.use(
