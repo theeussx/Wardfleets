@@ -239,9 +239,18 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    setIsAuthenticated(!!token);
-    setLoading(false);
+    const checkAuth = () => {
+      const token = localStorage.getItem('token');
+      setIsAuthenticated(!!token);
+    };
+
+    checkAuth();
+
+    // Listener para mudanças no localStorage (incluindo do Login)
+    window.addEventListener('storage', checkAuth);
+
+    // Cleanup
+    return () => window.removeEventListener('storage', checkAuth);
   }, []);
 
   if (loading) {
