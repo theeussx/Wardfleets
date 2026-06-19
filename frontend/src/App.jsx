@@ -242,6 +242,7 @@ export default function App() {
     const checkAuth = () => {
       const token = localStorage.getItem('token');
       setIsAuthenticated(!!token);
+      setLoading(false);
     };
 
     checkAuth();
