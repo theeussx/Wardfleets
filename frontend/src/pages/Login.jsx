@@ -22,6 +22,9 @@ export default function Login() {
       localStorage.setItem('token', response.token);
       localStorage.setItem('user', JSON.stringify(response.user));
 
+      // Força atualização do estado de autenticação no App
+      window.dispatchEvent(new Event('storage'));
+
       // Redireciona para o dashboard
       navigate('/');
     } catch (err) {
