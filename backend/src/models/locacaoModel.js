@@ -52,6 +52,16 @@ const LocacaoModel = {
     const conn = await db.getConnection();
     await conn.beginTransaction();
     try {
+      // Validação: veículo deve estar disponível e motorista sem locação ativa
+      const [veic] = await conn.query('SELECT status FROM veiculos WHERE id = ?', [id_veiculo]);
+      if (!veic || !veic[0] || veic[0].status !== 'disponivel') {
+        throw new Error(`Este veículo não está disponível para locação (status atual: ${veic?.[0]?.status || 'desconhecido'}).`);
+      }
+      const [motAtivo] = await conn.query("SELECT id FROM locacoes WHERE id_motorista = ? AND status = 'ativo'", [id_motorista]);
+      if (motAtivo && motAtivo.length > 0) {
+        throw new Error(`Este motorista já possui uma locação ativa (#id ${motAtivo[0].id}).`);
+      }
+
       // Cria locação
       const [result] = await conn.query(
         `INSERT INTO locacoes (id_motorista, id_veiculo, tipo_plano, data_inicio, proximo_vencimento)

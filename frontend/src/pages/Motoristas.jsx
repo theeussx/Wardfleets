@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, RefreshCw, History, ExternalLink, Users } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, History, ExternalLink, Users, Trash2 } from 'lucide-react';
 import { PageHeader, Card, Badge, Btn, Table, Modal, Input, C_THEME as C } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 import dayjs from 'dayjs';
@@ -8,7 +8,7 @@ const EMPTY = { nome: '', whatsapp: '', cpf: '', cnh: '', endereco: '' };
 const fmtData = d => d ? dayjs(d).format('DD/MM/YYYY') : '—';
 const fmtVal = v => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
 
-function MotoristaCard({ m, onEdit, onHistorico }) {
+function MotoristaCard({ m, onEdit, onHistorico, onDelete }) {
   const dias = m.proximo_vencimento ? dayjs(m.proximo_vencimento).diff(dayjs(), 'day') : null;
   const corVenc = dias === null ? C.muted : dias < 0 ? '#ef4444' : dias <= 2 ? '#eab308' : C.muted;
 
@@ -48,6 +48,7 @@ function MotoristaCard({ m, onEdit, onHistorico }) {
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <Btn size="sm" variant="secondary" onClick={() => onHistorico(m)}><History size={13} /> Histórico</Btn>
         <Btn size="sm" variant="secondary" onClick={() => onEdit(m)}><Pencil size={13} /></Btn>
+        <Btn size="sm" variant="danger" onClick={() => onDelete(m)}><Trash2 size={13} /></Btn>
       </div>
     </div>
   );
@@ -88,6 +89,16 @@ export default function Motoristas() {
     setHistMotorista(m);
     try { const h = await api.getPagamentosMotorista(m.id); setHistorico(h); }
     catch { setHistorico([]); }
+  };
+
+  const excluir = async (m) => {
+    if (!confirm(`Excluir motorista "${m.nome}"?`)) return;
+    try {
+      await api.deletarMotorista(m.id);
+      load(busca);
+    } catch (e) {
+      alert(e.message);
+    }
   };
 
   const exibidos = motoristas.filter(m =>
@@ -132,7 +143,7 @@ export default function Motoristas() {
           : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {exibidos.map(m => (
-                <MotoristaCard key={m.id} m={m} onEdit={abrir} onHistorico={verHistorico} />
+                <MotoristaCard key={m.id} m={m} onEdit={abrir} onHistorico={verHistorico} onDelete={excluir} />
               ))}
             </div>
           )

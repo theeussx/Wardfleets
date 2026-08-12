@@ -64,12 +64,19 @@ const VeiculoModel = {
   },
 
   async delete(id) {
-    const [locacoes] = await db.query(
+    const [locacoesAtivas] = await db.query(
       "SELECT id FROM locacoes WHERE id_veiculo = ? AND status = 'ativo'",
       [id]
     );
-    if (locacoes.length > 0) {
-      throw new Error('Não é possível excluir veículo com locação ativa.');
+    if (locacoesAtivas.length > 0) {
+      throw new Error('Não é possível excluir um veículo que possui locação ativa.');
+    }
+    const [locacoesHistorico] = await db.query(
+      "SELECT id FROM locacoes WHERE id_veiculo = ? LIMIT 1",
+      [id]
+    );
+    if (locacoesHistorico.length > 0) {
+      throw new Error('Este veículo possui histórico de locações. Sugestão: altere o status para "reservado" em vez de excluí-lo.');
     }
     await db.query('DELETE FROM veiculos WHERE id = ?', [id]);
     return true;

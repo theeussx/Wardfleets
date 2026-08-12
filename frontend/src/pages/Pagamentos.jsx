@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Link2, CreditCard } from 'lucide-react';
+import { RefreshCw, Link2, CreditCard, CheckCircle } from 'lucide-react';
 import { PageHeader, Card, Badge, Btn, C_THEME as C } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 import dayjs from 'dayjs';
@@ -7,7 +7,7 @@ import dayjs from 'dayjs';
 const fmtData = d => d ? dayjs(d).format('DD/MM/YYYY HH:mm') : '—';
 const fmtVal = v => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
 
-function PagamentoCard({ p, onCopiarLink }) {
+function PagamentoCard({ p, onCopiarLink, onAprovarDemo }) {
   return (
     <div style={{
       background: '#0f172a', border: '1px solid #334155', borderRadius: 10,
@@ -32,8 +32,9 @@ function PagamentoCard({ p, onCopiarLink }) {
       </div>
 
       {p.status === 'pendente' && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Btn size="sm" variant="secondary" onClick={() => onCopiarLink(p)}><Link2 size={13} /> Gerar Link</Btn>
+          <Btn size="sm" variant="primary" onClick={() => onAprovarDemo(p)}><CheckCircle size={13} /> Aprovar (Demo)</Btn>
         </div>
       )}
     </div>
@@ -63,6 +64,14 @@ export default function Pagamentos() {
       const link = await api.gerarLink(p.id_locacao);
       navigator.clipboard.writeText(link.checkout_url);
       alert('Link copiado!');
+    } catch (e) { alert(e.message); }
+  };
+
+  const aprovarDemo = async (p) => {
+    if (!confirm(`Aprovar pagamento pendente de ${fmtVal(p.valor)} de ${p.motorista_nome} (Modo Teste)?`)) return;
+    try {
+      await api.aprovarPagamentoDemo(p.id);
+      load();
     } catch (e) { alert(e.message); }
   };
 
@@ -123,7 +132,7 @@ export default function Pagamentos() {
           : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {pagamentos.map((p, i) => (
-                <PagamentoCard key={p.id || i} p={p} onCopiarLink={copiarLink} />
+                <PagamentoCard key={p.id || i} p={p} onCopiarLink={copiarLink} onAprovarDemo={aprovarDemo} />
               ))}
             </div>
           )

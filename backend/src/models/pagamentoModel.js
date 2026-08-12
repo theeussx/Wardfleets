@@ -69,7 +69,7 @@ const PagamentoModel = {
       `UPDATE pagamentos
        SET status = 'aprovado', mp_payment_id = ?, metodo_pagamento = ?, data_pagamento = ?
        WHERE id = ?`,
-      [mp_payment_id, metodo_pagamento, dayjs().format('YYYY-MM-DD HH:mm:ss'), id]
+      [mp_payment_id || 'manual_demo', metodo_pagamento || 'pix_demo', dayjs().format('YYYY-MM-DD HH:mm:ss'), id]
     );
   },
 
@@ -93,7 +93,13 @@ const PagamentoModel = {
       FROM pagamentos p
       WHERE p.data_criacao >= ? AND p.data_criacao <= ?
     `, [inicioMes, fimMes]);
-    return rows[0];
+    const r = rows[0] || {};
+    return {
+      total_recebido: parseFloat(r.total_recebido || 0),
+      total_pendente: parseFloat(r.total_pendente || 0),
+      qtd_aprovados: parseInt(r.qtd_aprovados || 0, 10),
+      qtd_pendentes: parseInt(r.qtd_pendentes || 0, 10),
+    };
   },
 
   async getFaturamentoMensal() {

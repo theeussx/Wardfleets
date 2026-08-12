@@ -95,6 +95,25 @@ const MotoristaModel = {
     `, [id]);
     return rows;
   },
+
+  async delete(id) {
+    const [locacoesAtivas] = await db.query(
+      "SELECT id FROM locacoes WHERE id_motorista = ? AND status = 'ativo'",
+      [id]
+    );
+    if (locacoesAtivas.length > 0) {
+      throw new Error('Não é possível excluir um motorista que possui locação ativa.');
+    }
+    const [locacoesHistorico] = await db.query(
+      "SELECT id FROM locacoes WHERE id_motorista = ? LIMIT 1",
+      [id]
+    );
+    if (locacoesHistorico.length > 0) {
+      throw new Error('Este motorista possui histórico de locações/pagamentos. Mantenha os registros para fins de auditoria.');
+    }
+    await db.query('DELETE FROM motoristas WHERE id = ?', [id]);
+    return true;
+  },
 };
 
 module.exports = MotoristaModel;
