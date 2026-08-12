@@ -24,6 +24,7 @@ export default function Login() {
 
       // Força atualização do estado de autenticação no App
       window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new Event('auth-change'));
 
       // Redireciona para o dashboard
       navigate('/');

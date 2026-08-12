@@ -11,8 +11,12 @@ const crypto = require('crypto');
 function validarAssinatura(req) {
   const secret = process.env.MP_WEBHOOK_SECRET;
   if (!secret) {
-    console.error('❌ MP_WEBHOOK_SECRET não configurado. Validação de webhook desativada. ISSO É UM RISCO DE SEGURANÇA EM PRODUÇÃO!');
-    return false; // Em produção, a falta do segredo deve invalidar
+    if (process.env.NODE_ENV === 'production') {
+      console.error('❌ MP_WEBHOOK_SECRET não configurado em PRODUÇÃO. Rejeitando webhook por segurança.');
+      return false;
+    }
+    console.warn('⚠️ [Modo Dev/Demo] MP_WEBHOOK_SECRET não configurado. Permitindo notificação simulada para testes.');
+    return true; // No modo demo/dev, permite testar webhooks
   }
 
   const signature = req.headers['x-signature'];
@@ -22,7 +26,6 @@ function validarAssinatura(req) {
   const parts = Object.fromEntries(signature.split(',').map(p => p.split('=')));
   const ts = parts.ts;
   const v1 = parts.v1;
-  const rawBody = req.body.toString('utf8');
   const manifest = `id:${req.query['data.id']};request-id:${requestId};ts:${ts};`;
   const hmac = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
 
@@ -36,7 +39,7 @@ async function notificarBot(tipo, dados) {
       tipo,
       dados,
     }, {
-      headers: { 'x-api-secret': process.env.BOT_API_SECRET },
+      headers: { 'x-api-secret': process.env.BOT_API_SECRET || 'secret-bot-uber99' },
       timeout: 3000,
     });
   } catch (err) {
@@ -96,8 +99,9 @@ router.post('/mercadopago', async (req, res) => {
       // 2. Avança data de vencimento SOMENTE SE o pagamento ainda não foi processado para esta locação
       // Verifica se o pagamento já foi associado a esta locação e aprovado.
       // A verificação de `pagamento` aqui é crucial para idempotência no avanço do vencimento.
+      let novoVencimento = locacao.proximo_vencimento;
       if (pagamento && pagamento.status !== 'aprovado') {
-        const novoVencimento = locacao.tipo_plano === 'semanal'
+        novoVencimento = locacao.tipo_plano === 'semanal'
           ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
           : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
 

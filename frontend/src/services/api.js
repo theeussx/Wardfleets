@@ -1,7 +1,7 @@
 import axios from 'axios';
 const api = axios.create({ 
-  baseURL: import.meta.env.VITE_API_URL || 'https://uber99.onrender.com/api', 
-  timeout: 10000 
+  baseURL: import.meta.env.VITE_API_URL || '/api', 
+  timeout: 15000 
 } );
 
 // Interceptor para adicionar o token JWT em todas as requisições
@@ -20,7 +20,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (res) => res.data,
   (err) => {
-    if (err.response?.status === 401) {
+    // Só redireciona para login se o erro 401 não for na própria rota de login ou página de login
+    const isLoginRequest = err.config?.url?.includes('/auth/login');
+    const isLoginPage = window.location.pathname.startsWith('/login');
+    if (err.response?.status === 401 && !isLoginRequest && !isLoginPage) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
@@ -52,6 +55,7 @@ export default {
   getMotorista: (id) => api.get('/motoristas/' + id),
   criarMotorista: (data) => api.post('/motoristas', data),
   atualizarMotorista: (id, data) => api.put('/motoristas/' + id, data),
+  deletarMotorista: (id) => api.delete('/motoristas/' + id),
   getPagamentosMotorista: (id) => api.get('/motoristas/' + id + '/pagamentos'),
 
   // ── Locações ──────────────────────────────────────────────
@@ -63,6 +67,7 @@ export default {
   // ── Pagamentos ────────────────────────────────────────────
   getPagamentos: (params) => api.get('/pagamentos', { params }),
   gerarLink: (id_locacao) => api.post('/pagamentos/gerar-link', { id_locacao }),
+  aprovarPagamentoDemo: (id) => api.post('/pagamentos/' + id + '/aprovar-demo'),
   getFinanceiro: () => api.get('/pagamentos/financeiro'),
 
   // ── Manutenções ───────────────────────────────────────────

@@ -28,7 +28,18 @@ router.get('/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-router.post('/', async (req, res) => {
+function validarLocacao(req, res, next) {
+  const { id_motorista, id_veiculo, tipo_plano, data_inicio } = req.body;
+  if (!id_motorista || !id_veiculo || !tipo_plano || !data_inicio) {
+    return res.status(400).json({ error: 'Motorista, veículo, plano e data de início são obrigatórios.' });
+  }
+  if (!['semanal', 'mensal'].includes(tipo_plano)) {
+    return res.status(400).json({ error: 'Tipo de plano inválido.' });
+  }
+  next();
+}
+
+router.post('/', validarLocacao, async (req, res) => {
   try { res.status(201).json(await LocacaoModel.create(req.body)); }
   catch (err) { res.status(400).json({ error: err.message }); }
 });

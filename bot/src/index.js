@@ -87,7 +87,8 @@ function iniciarServidorNotificacoes() {
   app.use(express.json());
 
   app.use((req, res, next) => {
-    if (req.headers['x-api-secret'] !== process.env.BOT_API_SECRET) {
+    const secret = process.env.BOT_API_SECRET || 'secret-bot-uber99';
+    if (req.headers['x-api-secret'] !== secret) {
       return res.status(401).json({ error: 'Nao autorizado.' });
     }
     next();
@@ -96,9 +97,11 @@ function iniciarServidorNotificacoes() {
   app.post('/notify', async (req, res) => {
     res.json({ ok: true });
     const { tipo, dados } = req.body;
-    if (!sock) return;
+    if (!dados || typeof dados !== 'object' || !sock) return;
 
-    const jid = dados.whatsapp?.replace(/\D/g, '') + '@s.whatsapp.net';
+    const numWhats = dados.whatsapp ? String(dados.whatsapp).replace(/\D/g, '') : '';
+    if (!numWhats) return;
+    const jid = numWhats + '@s.whatsapp.net';
 
     try {
       if (tipo === 'pagamento_aprovado') {

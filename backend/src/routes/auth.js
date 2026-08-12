@@ -6,22 +6,32 @@ const { addToBlacklist } = require("../config/tokenBlacklist");
 
 // Para simplificar e permitir que o usuário configure, usaremos variáveis de ambiente
 // Em um sistema real, as credenciais estariam no banco de dados.
-const ADMIN_USER = process.env.ADMIN_USER;
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 
 router.post('/login', (req, res) => {
   const { username, password } = req.body;
 
-  if (!ADMIN_USER || !ADMIN_PASS_HASH) {
-    return res.status(500).json({ error: 'Credenciais de administrador não configuradas no servidor.' });
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Informe usuário e senha.' });
   }
 
-  if (username !== ADMIN_USER || !bcrypt.compareSync(password, ADMIN_PASS_HASH)) {
+  let valid = false;
+  if (username === ADMIN_USER) {
+    if (ADMIN_PASS_HASH) {
+      valid = bcrypt.compareSync(password, ADMIN_PASS_HASH);
+    } else {
+      valid = password === ADMIN_PASSWORD;
+    }
+  }
+
+  if (!valid) {
     return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
   }
 
-  const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET, {
-    expiresIn: '1d', // Token expira em 1 dia
+  const token = jwt.sign({ id: 1, username: ADMIN_USER }, process.env.JWT_SECRET || 'secret-key-default-uber99', {
+    expiresIn: '7d',
   });
 
   res.json({

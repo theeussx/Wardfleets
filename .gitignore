@@ -42,6 +42,7 @@ temp/
 wardfleets.session.sql
 *.sqlite
 *.sqlite3
+backend/data/
 dump.sql
 backup.sql
 

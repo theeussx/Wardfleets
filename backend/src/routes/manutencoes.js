@@ -17,7 +17,15 @@ router.get('/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-router.post('/', async (req, res) => {
+function validarManutencao(req, res, next) {
+  const { id_veiculo, descricao_problema } = req.body;
+  if (!id_veiculo || !descricao_problema || !String(descricao_problema).trim()) {
+    return res.status(400).json({ error: 'Selecione o veículo e descreva o problema detalhadamente.' });
+  }
+  next();
+}
+
+router.post('/', validarManutencao, async (req, res) => {
   try { res.status(201).json(await ManutencaoModel.create(req.body)); }
   catch (err) { res.status(400).json({ error: err.message }); }
 });

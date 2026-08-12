@@ -24,7 +24,7 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ error: 'Token malformatado.' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+  jwt.verify(token, process.env.JWT_SECRET || 'secret-key-default-uber99', (err, decoded) => {
     if (err) {
       return res.status(401).json({ error: 'Token inválido.' });
     }

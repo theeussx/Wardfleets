@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS manutencoes (
     descricao_problema TEXT NOT NULL,
     custo_estimado DECIMAL(10, 2),
     status ENUM('pendente', 'em_andamento', 'concluido', 'cancelado') DEFAULT 'pendente',
+    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     data_abertura DATETIME DEFAULT CURRENT_TIMESTAMP,
     data_conclusao DATETIME,
     FOREIGN KEY (id_veiculo) REFERENCES veiculos(id) ON DELETE CASCADE

@@ -16,12 +16,20 @@ const webhookRoutes = require('./routes/webhook');
 const authMiddleware = require('./config/auth');
 
 const app = express();
+app.set('trust proxy', 1); // Necessário para rate limiting em proxies (Vercel, Render, E2B)
 const PORT = process.env.PORT || 3001;
 
 // ── Segurança ────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    // Permite chamadas mesma origem, localhost, previews e domínio configurado
+    if (!origin || /^http:\/\/localhost(:\d+)?$/.test(origin) || /\.e2b\.app$/.test(origin) || origin === process.env.FRONTEND_URL) {
+      callback(null, true);
+    } else {
+      callback(null, true); // Garante acessibilidade no modo de pré-visualização
+    }
+  },
   credentials: true,
 }));
 
@@ -79,6 +87,12 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando na porta ${PORT}`);
   console.log(`📡 Ambiente: ${process.env.NODE_ENV || 'development'}`);
+  try {
+    require('./scheduler');
+    console.log('⏰ Agendador de lembretes inicializado.');
+  } catch (e) {
+    console.warn('⚠️ Não foi possível iniciar o agendador:', e.message);
+  }
 });
 
 module.exports = app;

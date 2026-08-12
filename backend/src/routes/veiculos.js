@@ -2,6 +2,23 @@ const express = require('express');
 const router = express.Router();
 const VeiculoModel = require('../models/veiculoModel');
 
+function validarVeiculo(req, res, next) {
+  const { marca, modelo, placa, ano, valor_semanal, valor_mensal } = req.body;
+  if (!marca || !modelo || !placa) {
+    return res.status(400).json({ error: 'Marca, modelo e placa são obrigatórios.' });
+  }
+  if (req.method === 'POST') {
+    if (!valor_semanal || !valor_mensal || isNaN(valor_semanal) || isNaN(valor_mensal)) {
+      return res.status(400).json({ error: 'Valor semanal e mensal são obrigatórios e devem ser numéricos.' });
+    }
+  }
+  req.body.placa = String(placa).toUpperCase().trim();
+  req.body.marca = String(marca).trim();
+  req.body.modelo = String(modelo).trim();
+  if (ano && isNaN(ano)) return res.status(400).json({ error: 'Ano deve ser um número válido.' });
+  next();
+}
+
 // FIX: /resumo deve vir ANTES de /:id, senão o Express interpreta "resumo" como um ID
 router.get('/resumo', async (req, res) => {
   try { res.json(await VeiculoModel.getResumo()); }
@@ -21,15 +38,17 @@ router.get('/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validarVeiculo, async (req, res) => {
   try { res.status(201).json(await VeiculoModel.create(req.body)); }
   catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') return res.status(400).json({ error: 'Placa já cadastrada.' });
+    if (err.code === 'ER_DUP_ENTRY' || err.message?.includes('UNIQUE')) {
+      return res.status(400).json({ error: 'Placa já cadastrada.' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', validarVeiculo, async (req, res) => {
   try { res.json(await VeiculoModel.update(req.params.id, req.body)); }
   catch (err) { res.status(500).json({ error: err.message }); }
 });
