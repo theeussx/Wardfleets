@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const dayjs = require('dayjs');
 
 // ─── MAPEAMENTO BANCO → CÓDIGO ────────────────────────────────────────────────
 // Banco usa:  status ENUM('pendente','em_andamento','concluido','cancelado')
@@ -134,7 +135,8 @@ const ManutencaoModel = {
       }
 
       if (status === 'concluido') {
-        query += ', data_conclusao = NOW()';
+        query += ', data_conclusao = ?';
+        params.push(dayjs().format('YYYY-MM-DD HH:mm:ss'));
       }
 
       query += ' WHERE id = ?';
@@ -161,13 +163,15 @@ const ManutencaoModel = {
   },
 
   async getCustoTotalMes() {
+    const inicioMes = dayjs().startOf('month').format('YYYY-MM-DD 00:00:00');
+    const fimMes = dayjs().endOf('month').format('YYYY-MM-DD 23:59:59');
     const [rows] = await db.query(`
       SELECT SUM(custo_estimado) as total_custo
       FROM manutencoes
       WHERE status = 'concluido'
-        AND data_conclusao >= DATE_FORMAT(NOW(), '%Y-%m-01')
-        AND data_conclusao < DATE_FORMAT(NOW() + INTERVAL 1 MONTH, '%Y-%m-01')
-    `);
+        AND data_conclusao >= ?
+        AND data_conclusao <= ?
+    `, [inicioMes, fimMes]);
     return rows[0].total_custo || 0;
   },
 };

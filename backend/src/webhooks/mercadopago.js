@@ -36,7 +36,7 @@ async function notificarBot(tipo, dados) {
       tipo,
       dados,
     }, {
-      headers: { 'x-api-secret': process.env.BOT_API_SECRET },
+      headers: { 'x-api-secret': process.env.BOT_API_SECRET || 'secret-bot-uber99' },
       timeout: 3000,
     });
   } catch (err) {
@@ -96,8 +96,9 @@ router.post('/mercadopago', async (req, res) => {
       // 2. Avança data de vencimento SOMENTE SE o pagamento ainda não foi processado para esta locação
       // Verifica se o pagamento já foi associado a esta locação e aprovado.
       // A verificação de `pagamento` aqui é crucial para idempotência no avanço do vencimento.
+      let novoVencimento = locacao.proximo_vencimento;
       if (pagamento && pagamento.status !== 'aprovado') {
-        const novoVencimento = locacao.tipo_plano === 'semanal'
+        novoVencimento = locacao.tipo_plano === 'semanal'
           ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
           : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
 

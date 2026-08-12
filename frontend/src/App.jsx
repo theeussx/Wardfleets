@@ -161,6 +161,10 @@ function ProtectedLayout() {
           <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-prefix">WardizittoFleets</span>
           <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-sep">›</span>
           <span style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{current?.label}</span>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(34,197,94,.1)', border: '1px solid rgba(34,197,94,.25)', padding: '4px 10px', borderRadius: 9999 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
+            <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 600 }}>Sistema Online</span>
+          </div>
         </header>
 
         {/* Área de conteúdo — padding-bottom no mobile para o bottom nav */}
@@ -249,9 +253,13 @@ export default function App() {
 
     // Listener para mudanças no localStorage (incluindo do Login)
     window.addEventListener('storage', checkAuth);
+    window.addEventListener('auth-change', checkAuth);
 
     // Cleanup
-    return () => window.removeEventListener('storage', checkAuth);
+    return () => {
+      window.removeEventListener('storage', checkAuth);
+      window.removeEventListener('auth-change', checkAuth);
+    };
   }, []);
 
   if (loading) {

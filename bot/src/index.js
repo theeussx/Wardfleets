@@ -87,7 +87,8 @@ function iniciarServidorNotificacoes() {
   app.use(express.json());
 
   app.use((req, res, next) => {
-    if (req.headers['x-api-secret'] !== process.env.BOT_API_SECRET) {
+    const secret = process.env.BOT_API_SECRET || 'secret-bot-uber99';
+    if (req.headers['x-api-secret'] !== secret) {
       return res.status(401).json({ error: 'Nao autorizado.' });
     }
     next();

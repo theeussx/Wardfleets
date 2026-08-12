@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const dayjs = require('dayjs');
 const PagamentoModel = require('../models/pagamentoModel');
 const VeiculoModel = require('../models/veiculoModel');
 const ManutencaoModel = require('../models/manutencaoModel');
@@ -14,8 +15,8 @@ const DashboardController = {
           // Locações vencidas (inadimplentes)
           db.query(`
             SELECT COUNT(*) as total FROM locacoes
-            WHERE status = 'ativo' AND proximo_vencimento < CURDATE()
-          `).then(([r]) => r[0].total),
+            WHERE status = 'ativo' AND proximo_vencimento < ?
+          `, [dayjs().format('YYYY-MM-DD')]).then(([r]) => r[0].total),
           // Manutenções abertas
           db.query(`
             SELECT COUNT(*) as total FROM manutencoes WHERE status != 'concluido'

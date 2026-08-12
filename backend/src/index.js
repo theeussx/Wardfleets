@@ -79,6 +79,12 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando na porta ${PORT}`);
   console.log(`📡 Ambiente: ${process.env.NODE_ENV || 'development'}`);
+  try {
+    require('./scheduler');
+    console.log('⏰ Agendador de lembretes inicializado.');
+  } catch (e) {
+    console.warn('⚠️ Não foi possível iniciar o agendador:', e.message);
+  }
 });
 
 module.exports = app;

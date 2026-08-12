@@ -10,7 +10,7 @@ const LocacaoModel = require('./models/locacaoModel');
 const axios = require('axios');
 
 const BOT_URL  = `http://localhost:${process.env.BOT_PORT || 3002}`;
-const SECRET   = process.env.BOT_API_SECRET;
+const SECRET   = process.env.BOT_API_SECRET || 'secret-bot-uber99';
 
 async function notificarBot(tipo, dados) {
   try {
