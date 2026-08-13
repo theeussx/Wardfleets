@@ -1,5 +1,6 @@
 
--- Script para criação de tabelas (Sem criação de Database)
+-- Schema principal do sistema.
+-- O backend cria o database e executa este arquivo automaticamente via migrações.
 
 -- Tabela de Motoristas
 CREATE TABLE IF NOT EXISTS motoristas (
@@ -10,7 +11,7 @@ CREATE TABLE IF NOT EXISTS motoristas (
     cnh VARCHAR(20),
     endereco TEXT,
     data_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabela de Veículos
 CREATE TABLE IF NOT EXISTS veiculos (
@@ -25,7 +26,7 @@ CREATE TABLE IF NOT EXISTS veiculos (
     valor_semanal DECIMAL(10, 2) NOT NULL,
     valor_mensal DECIMAL(10, 2) NOT NULL,
     data_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabela de Locações
 CREATE TABLE IF NOT EXISTS locacoes (
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS locacoes (
     data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_motorista) REFERENCES motoristas(id) ON DELETE RESTRICT,
     FOREIGN KEY (id_veiculo) REFERENCES veiculos(id) ON DELETE RESTRICT
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabela de Pagamentos
 CREATE TABLE IF NOT EXISTS pagamentos (
@@ -53,7 +54,7 @@ CREATE TABLE IF NOT EXISTS pagamentos (
     data_pagamento DATETIME,
     data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_locacao) REFERENCES locacoes(id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabela de Manutenções
 CREATE TABLE IF NOT EXISTS manutencoes (
@@ -66,4 +67,4 @@ CREATE TABLE IF NOT EXISTS manutencoes (
     data_abertura DATETIME DEFAULT CURRENT_TIMESTAMP,
     data_conclusao DATETIME,
     FOREIGN KEY (id_veiculo) REFERENCES veiculos(id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

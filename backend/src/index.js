@@ -14,6 +14,7 @@ const dashboardRoutes = require('./routes/dashboard');
 const webhookRoutes = require('./routes/webhook');
 
 const authMiddleware = require('./config/auth');
+const db = require('./config/database');
 
 const app = express();
 app.set('trust proxy', 1); // Necessário para rate limiting em proxies (Vercel, Render, E2B)
@@ -84,16 +85,30 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Erro interno do servidor.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta ${PORT}`);
-  console.log(`📡 Ambiente: ${process.env.NODE_ENV || 'development'}`);
-  try {
-    require('./scheduler');
-    console.log('⏰ Agendador de lembretes inicializado.');
-  } catch (e) {
-    console.warn('⚠️ Não foi possível iniciar o agendador:', e.message);
-  }
-});
+async function startServer() {
+  // O servidor só aceita requisições depois que o banco, as tabelas e todas as
+  // migrações estiverem prontos. Isso evita erros durante a primeira execução.
+  await db.initialize();
 
+  return app.listen(PORT, () => {
+    console.log(`🚀 Servidor rodando na porta ${PORT}`);
+    console.log(`📡 Ambiente: ${process.env.NODE_ENV || 'development'}`);
+    try {
+      require('./scheduler');
+      console.log('⏰ Agendador de lembretes inicializado.');
+    } catch (error) {
+      console.warn('⚠️ Não foi possível iniciar o agendador:', error.message);
+    }
+  });
+}
+
+if (require.main === module) {
+  startServer().catch(error => {
+    console.error('❌ Falha ao preparar o banco de dados:', error.message);
+    process.exit(1);
+  });
+}
+
+app.startServer = startServer;
 module.exports = app;
 

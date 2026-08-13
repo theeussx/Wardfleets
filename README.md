@@ -15,8 +15,9 @@ Ecossistema completo para proprietários de frotas com painel web, bot WhatsApp 
 ## ⚡ Modo Zero-Config & Demonstração (SQLite)
 
 O sistema agora possui um motor universal e autoconfigurável de banco de dados (`SQLite / MySQL`):
-- **Sem necessidade de instalar ou rodar MySQL**: Por padrão, se não houver um servidor MySQL ativo ou configurado, o backend inicializa um banco SQLite em arquivo (`backend/data/database.sqlite`).
-- **Tabelas criadas e populadas automaticamente**: Ao iniciar pela primeira vez, o sistema cria a estrutura de tabelas a partir de `setup.sql` e insere **dados iniciais realistas** (6 veículos, 5 motoristas, locações, histórico financeiro dos últimos meses e chamados de manutenção).
+- **Sem necessidade de instalar ou rodar MySQL**: com `DB_CLIENT=sqlite` (padrão), o backend inicializa um banco SQLite em arquivo (`backend/data/database.sqlite`).
+- **Tabelas criadas e populadas automaticamente**: ao iniciar pela primeira vez, o sistema cria a estrutura de tabelas a partir de `setup.sql` e insere **dados iniciais realistas** (6 veículos, 5 motoristas, locações, histórico financeiro dos últimos meses e chamados de manutenção).
+- **MySQL autoconfigurável**: com `DB_CLIENT=mysql`, o backend cria o banco configurado, cria as tabelas e executa automaticamente todas as migrações pendentes antes de liberar a API.
 - **Acesso padrão ao Painel**:
   - **Usuário:** `admin`
   - **Senha:** `admin123`
@@ -30,12 +31,10 @@ O sistema agora possui um motor universal e autoconfigurável de banco de dados 
 Na raiz do repositório, execute:
 
 ```bash
-npm run postinstall
-# ou instale manualmente:
-# cd backend && npm install
-# cd ../frontend && npm install
-# cd ../bot && npm install
+npm install
 ```
+
+Esse comando instala a dependência da raiz e, via `postinstall`, também instala as dependências do backend, frontend e bot.
 
 ### 2. Configure variáveis de ambiente (Opcional no modo SQLite)
 
@@ -47,16 +46,19 @@ cp backend/.env.example backend/.env
 cp bot/.env.example bot/.env
 ```
 
-### 3. Inicie os serviços
+### 3. Inicie todos os serviços
+
+Na raiz do projeto, um único comando inicia backend, frontend e bot em paralelo:
 
 ```bash
-# Terminal 1 — Backend API (Porta 3001)
+npm run dev
+```
+
+Os logs são identificados por serviço (`BACKEND`, `FRONTEND` e `BOT`). Para iniciar um serviço isoladamente, continuam disponíveis os comandos:
+
+```bash
 npm run dev:backend
-
-# Terminal 2 — Frontend Painel Web (Porta 5173)
 npm run dev:frontend
-
-# Terminal 3 — Bot WhatsApp (Porta 3002)
 npm run dev:bot
 ```
 
@@ -65,6 +67,47 @@ npm run dev:bot
 - Abra no navegador: `http://localhost:5173`
 - Faça login com as credenciais padrão (`admin` / `admin123`).
 - Ao iniciar o bot WhatsApp, um **QR Code** aparecerá no terminal. Escaneie com o WhatsApp da frota para ativar as notificações e auto-atendimento.
+
+---
+
+## 🐬 MySQL com criação e atualização automáticas
+
+Edite `backend/.env` e configure:
+
+```env
+DB_CLIENT=mysql
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASS=sua_senha_mysql
+DB_NAME=uber_fleet_db
+DB_AUTO_MIGRATE=true
+```
+
+Depois, basta iniciar normalmente:
+
+```bash
+npm run dev
+```
+
+Antes de abrir a API, o backend executa automaticamente estas etapas:
+
+1. conecta ao servidor MySQL;
+2. cria o banco definido em `DB_NAME`, caso ainda não exista;
+3. cria as tabelas `motoristas`, `veiculos`, `locacoes`, `pagamentos` e `manutencoes`;
+4. registra e executa apenas as atualizações ainda não aplicadas na tabela `schema_migrations`;
+5. cria os índices usados pelas consultas do sistema;
+6. só então inicia o servidor HTTP e o agendador.
+
+Não é necessário importar `setup.sql` manualmente. Em provedores que já entregam um banco criado e não permitem `CREATE DATABASE`, o sistema usa o banco existente e continua aplicando as migrações. O usuário do MySQL precisa ter permissões para criar/alterar tabelas e índices dentro desse banco.
+
+Para preparar ou atualizar somente o banco, sem iniciar os serviços:
+
+```bash
+npm run db:migrate
+```
+
+Por segurança, dados fictícios não são inseridos automaticamente no MySQL. Para popular um banco MySQL vazio com os dados de demonstração, defina `DB_SEED=true` temporariamente.
 
 ---
 
@@ -79,7 +122,8 @@ uber99/
 │   │   ├── controllers/  # Lógica de negócio
 │   │   ├── models/       # Queries SQL universais (SQLite/MySQL)
 │   │   ├── webhooks/     # Webhook Mercado Pago
-│   │   └── config/       # DB (Universal SQLite/MySQL), Auth e Mercado Pago
+│   │   └── config/       # DB universal, migrações, Auth e Mercado Pago
+│   │       └── migrations/ # Atualizações MySQL executadas automaticamente
 │   └── .env.example
 │
 ├── frontend/         # Dashboard React + Tailwind + Vite
@@ -104,9 +148,14 @@ uber99/
 |---|---|---|
 | `DB_CLIENT` | Tipo de banco de dados (`sqlite` ou `mysql`) | `sqlite` |
 | `DB_HOST` | Host do MySQL | `localhost` |
+| `DB_PORT` | Porta do MySQL | `3306` |
 | `DB_USER` | Usuário MySQL | `root` |
 | `DB_PASS` | Senha MySQL | `-` |
 | `DB_NAME` | Nome do banco MySQL | `uber_fleet_db` |
+| `DB_AUTO_MIGRATE` | Cria e atualiza automaticamente a estrutura MySQL | `true` |
+| `DB_SEED` | Insere dados de demonstração (`true`/`false`) | `true` no SQLite; `false` no MySQL |
+| `DB_SSL` | Habilita TLS na conexão MySQL | `false` |
+| `DB_SSL_REJECT_UNAUTHORIZED` | Valida o certificado TLS do MySQL | `true` |
 | `ADMIN_USER` | Usuário de acesso ao painel admin | `admin` |
 | `ADMIN_PASSWORD` | Senha de acesso ao painel admin | `admin123` |
 | `MP_ACCESS_TOKEN` | Token Mercado Pago (produção/sandbox) | `-` |
