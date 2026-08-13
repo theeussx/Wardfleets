@@ -15,14 +15,12 @@ function extrairTexto(msg) {
   ).trim();
 }
 
-// Extrai o JID sem o @s.whatsapp.net
-function extrairNumero(jid) {
-  return jid.split('@')[0].replace(/\D/g, '');
-}
+const { identificarRemetente } = require('../utils/jid');
 
 async function handleMessage(sock, msg) {
-  const jid     = msg.key.remoteJid;
-  const numero  = extrairNumero(jid);
+  const { jid, telefone, ignorar } = identificarRemetente(msg, sock);
+  if (ignorar || !telefone) return;
+  const numero  = telefone;
   const texto   = extrairTexto(msg);
   const session = getSession(jid);
 

@@ -47,11 +47,24 @@ const MotoristaModel = {
   },
 
   async findByWhatsapp(whatsapp) {
-    // Normaliza: remove +55 e caracteres especiais
-    const normalized = whatsapp.replace(/\D/g, '').replace(/^55/, '');
+    const raw = String(whatsapp || '');
+    if (raw.includes('@newsletter') || raw.includes('@g.us') || raw.includes('@broadcast') || raw.includes('@lid')) {
+      return null;
+    }
+
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 15) return null;
+    if (digits.startsWith('120363') && digits.length >= 15) return null;
+
+    const local = digits.replace(/^55/, '');
+    const variantes = [...new Set([digits, local, `55${local}`])];
+    const limpo = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(whatsapp, '-', ''), ' ', ''), '+', ''), '(', ''), ')', '')";
+    const condicoes = variantes.map(() => `${limpo} LIKE ?`).join(' OR ');
+    const params = variantes.map((v) => `%${v}`);
+
     const [rows] = await db.query(
-      "SELECT * FROM motoristas WHERE REPLACE(REPLACE(whatsapp, '-', ''), ' ', '') LIKE ?",
-      [`%${normalized}`]
+      `SELECT * FROM motoristas WHERE ${condicoes}`,
+      params
     );
     return rows[0] || null;
   },
