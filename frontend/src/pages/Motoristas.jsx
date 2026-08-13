@@ -20,7 +20,7 @@ function MotoristaCard({ m, onEdit, onHistorico, onDelete }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: 15, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</p>
-          <a href={`https://wa.me/55${m.whatsapp.replace(/\D/g, '')}`} target="_blank"
+          <a href={`https://wa.me/${(() => { const d = String(m.whatsapp || '').replace(/\D/g, ''); return d.length <= 11 ? `55${d}` : d; })()}`} target="_blank"
             style={{ color: '#4ade80', textDecoration: 'none', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
             {m.whatsapp} <ExternalLink size={11} />
           </a>
