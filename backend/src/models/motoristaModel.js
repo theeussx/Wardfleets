@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { variantesNumeroWhatsapp, numerosCompativeis, normalizarParaCadastro } = require('../utils/telefone');
 
 const MotoristaModel = {
   async findAll(search = '') {
@@ -47,30 +48,20 @@ const MotoristaModel = {
   },
 
   async findByWhatsapp(whatsapp) {
-    const raw = String(whatsapp || '');
-    if (raw.includes('@newsletter') || raw.includes('@g.us') || raw.includes('@broadcast') || raw.includes('@lid')) {
-      return null;
+    const variantes = variantesNumeroWhatsapp(whatsapp);
+    if (!variantes.length) return null;
+
+    const [rows] = await db.query('SELECT * FROM motoristas');
+    const motorista = (rows || []).find((m) => numerosCompativeis(whatsapp, m.whatsapp));
+    if (!motorista) {
+      console.log(`[Motorista] WhatsApp não encontrado. Buscado: ${variantes.join(', ')}`);
     }
-
-    const digits = raw.replace(/\D/g, '');
-    if (digits.length < 10 || digits.length > 15) return null;
-    if (digits.startsWith('120363') && digits.length >= 15) return null;
-
-    const local = digits.replace(/^55/, '');
-    const variantes = [...new Set([digits, local, `55${local}`])];
-    const limpo = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(whatsapp, '-', ''), ' ', ''), '+', ''), '(', ''), ')', '')";
-    const condicoes = variantes.map(() => `${limpo} LIKE ?`).join(' OR ');
-    const params = variantes.map((v) => `%${v}`);
-
-    const [rows] = await db.query(
-      `SELECT * FROM motoristas WHERE ${condicoes}`,
-      params
-    );
-    return rows[0] || null;
+    return motorista || null;
   },
 
   async create(data) {
-    const { nome, whatsapp, cpf, cnh, endereco } = data;
+    const { nome, cpf, cnh, endereco } = data;
+    const whatsapp = normalizarParaCadastro(data.whatsapp);
     const [result] = await db.query(
       'INSERT INTO motoristas (nome, whatsapp, cpf, cnh, endereco) VALUES (?, ?, ?, ?, ?)',
       [nome, whatsapp, cpf, cnh, endereco]

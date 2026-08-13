@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const MotoristaModel = require('../models/motoristaModel');
+const { variantesNumeroWhatsapp, normalizarParaCadastro } = require('../utils/telefone');
 
 function validarMotorista(req, res, next) {
   const { nome, whatsapp, cpf, cnh } = req.body;
@@ -8,11 +9,10 @@ function validarMotorista(req, res, next) {
     return res.status(400).json({ error: 'Nome, WhatsApp, CPF e CNH são obrigatórios.' });
   }
   req.body.nome = String(nome).trim();
-  const numWhats = String(whatsapp).replace(/\D/g, '').trim();
-  if (numWhats.length < 10) {
+  if (!variantesNumeroWhatsapp(whatsapp).length) {
     return res.status(400).json({ error: 'Número de WhatsApp deve conter o DDD e pelo menos 10 dígitos.' });
   }
-  req.body.whatsapp = numWhats;
+  req.body.whatsapp = normalizarParaCadastro(whatsapp);
   req.body.cpf = String(cpf).trim();
   req.body.cnh = String(cnh).trim();
   next();

@@ -34,7 +34,8 @@ async function handleMessage(sock, jid, texto, telefone) {
   }
 
   if (!motorista) {
-    await sock.sendMessage(jid, { text: msg.semCadastro() });
+    console.log(`[Bot] Motorista nao encontrado para ${numeroBusca}`);
+    await sock.sendMessage(jid, { text: msg.semCadastro(numeroBusca) });
     return;
   }
 

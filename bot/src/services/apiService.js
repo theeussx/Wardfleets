@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { soDigitosUsuario } = require('../utils/telefone');
 require('dotenv').config();
 
 const api = axios.create({
@@ -20,10 +21,10 @@ api.interceptors.response.use(
 
 module.exports = {
   async buscarMotoristaPorWhatsapp(whatsapp) {
-    const numero = String(whatsapp || '').replace(/\D/g, '');
+    const numero = soDigitosUsuario(whatsapp);
     if (numero.length < 10) return null;
     const { data } = await api.get(`/api/motoristas/buscar?whatsapp=${encodeURIComponent(numero)}`);
-    return data;
+    return data || null;
   },
 
   async buscarLocacaoAtiva(id_motorista) {

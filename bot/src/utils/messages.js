@@ -18,9 +18,10 @@ module.exports = {
     `4 - Falar com Suporte\n\n` +
     `_Digite o numero da opcao._`,
 
-  semCadastro: () =>
+  semCadastro: (telefone) =>
     `Numero nao cadastrado no sistema.\n` +
-    `Entre em contato com o suporte para regularizar.`,
+    (telefone ? `WhatsApp identificado: *${telefone}*\n` : '') +
+    `Cadastre este numero no painel (com DDD) ou fale com o suporte.`
 
   aguardandoDescricao: (placa) =>
     `Abertura de chamado - Veiculo *${placa}*\n\n` +

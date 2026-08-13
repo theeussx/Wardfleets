@@ -67,9 +67,10 @@ async function conectar() {
       const { jid, telefone, ignorar } = identificarRemetente(m, sock);
       if (ignorar) continue;
       if (!telefone) {
-        console.log('Mensagem ignorada (sem número resolvível):', jid);
+        console.log('Mensagem ignorada (sem número resolvível):', jid, m.key);
         continue;
       }
+      console.log(`Mensagem de ${telefone} (jid=${jid})`);
 
       const texto =
         m.message?.conversation ||
