@@ -12,6 +12,7 @@ const express = require('express');
 const { handleMessage } = require('./handlers/menuHandler');
 const api = require('./services/apiService');
 const msg = require('./utils/messages');
+const { identificarRemetente } = require('./utils/jid');
 
 const logger = pino({ level: 'silent' });
 let sock = null;
@@ -62,10 +63,14 @@ async function conectar() {
 
     for (const m of messages) {
       if (m.key.fromMe) continue;
-      if (m.key.remoteJid?.includes('@g.us')) continue;
-      if (m.key.remoteJid === 'status@broadcast') continue;
 
-      const jid = m.key.remoteJid;
+      const { jid, telefone, ignorar } = identificarRemetente(m, sock);
+      if (ignorar) continue;
+      if (!telefone) {
+        console.log('Mensagem ignorada (sem número resolvível):', jid);
+        continue;
+      }
+
       const texto =
         m.message?.conversation ||
         m.message?.extendedTextMessage?.text ||
@@ -74,7 +79,7 @@ async function conectar() {
 
       try {
         await sock.readMessages([m.key]);
-        await handleMessage(sock, jid, texto || '(midia)');
+        await handleMessage(sock, jid, texto || '(midia)', telefone);
       } catch (err) {
         console.error('Erro ao processar mensagem:', err.message);
       }

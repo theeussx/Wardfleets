@@ -83,6 +83,8 @@ async function conectar(onMessage) {
     for (const msg of messages) {
       if (msg.key.fromMe) continue; // Ignora msgs enviadas pelo próprio bot
       if (!msg.message) continue;
+      const remote = msg.key.remoteJid || '';
+      if (remote === 'status@broadcast' || remote.endsWith('@g.us') || remote.endsWith('@newsletter') || remote.endsWith('@broadcast')) continue;
       try {
         await onMessage(sock, msg);
       } catch (err) {

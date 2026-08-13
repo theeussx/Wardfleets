@@ -6,7 +6,7 @@ const api = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
-    'x-api-secret': process.env.BOT_API_SECRET,
+    'x-api-secret': process.env.BOT_API_SECRET || 'secret-bot-uber99',
   },
 });
 
@@ -19,9 +19,10 @@ api.interceptors.response.use(
 );
 
 module.exports = {
-  async buscarMotoristaPorWhatsapp(jid) {
-    // Envia o JID para o backend, que deve saber lidar com a normalização
-    const { data } = await api.get(`/api/motoristas/buscar?whatsapp=${encodeURIComponent(jid)}`);
+  async buscarMotoristaPorWhatsapp(whatsapp) {
+    const numero = String(whatsapp || '').replace(/\D/g, '');
+    if (numero.length < 10) return null;
+    const { data } = await api.get(`/api/motoristas/buscar?whatsapp=${encodeURIComponent(numero)}`);
     return data;
   },
 

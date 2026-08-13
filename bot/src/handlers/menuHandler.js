@@ -20,13 +20,14 @@ function atualizarSessao(jid, update) {
   return nova;
 }
 
-async function handleMessage(sock, jid, texto) {
+async function handleMessage(sock, jid, texto, telefone) {
   const input = texto.trim().toLowerCase();
+  const numeroBusca = telefone || jid;
 
   // ── Busca motorista cadastrado ────────────────────────────
   let motorista;
   try {
-    motorista = await api.buscarMotoristaPorWhatsapp(jid);
+    motorista = await api.buscarMotoristaPorWhatsapp(numeroBusca);
   } catch (err) {
     await sock.sendMessage(jid, { text: msg.erroPadrao() });
     return;

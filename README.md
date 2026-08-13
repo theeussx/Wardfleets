@@ -160,7 +160,7 @@ uber99/
 | `ADMIN_PASSWORD` | Senha de acesso ao painel admin | `admin123` |
 | `MP_ACCESS_TOKEN` | Token Mercado Pago (produção/sandbox) | `-` |
 | `MP_WEBHOOK_SECRET` | Secret para validar webhooks Mercado Pago | `-` |
-| `BOT_API_SECRET` | Chave compartilhada com o bot | `secret-bot-uber99` |
+| `BOT_API_SECRET` | Chave compartilhada com o bot (`x-api-secret`). **Deve ser a mesma** em `backend/.env` e `bot/.env` | `secret-bot-uber99` |
 | `PORT` | Porta do servidor API | `3001` |
 
 ---
