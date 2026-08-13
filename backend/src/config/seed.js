@@ -142,6 +142,7 @@ async function seedDatabase(db) {
     console.log('✅ Base de dados populada com sucesso (6 veículos, 5 motoristas, locações, manutenções, pagamentos)!');
   } catch (err) {
     console.error('❌ Erro ao popular banco de dados com seed:', err);
+    throw err;
   }
 }
 

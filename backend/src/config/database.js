@@ -2,37 +2,154 @@ const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 
-const USE_MYSQL = process.env.DB_CLIENT === 'mysql';
+const { seedDatabase } = require('./seed');
+const { runMigrations } = require('./migrate');
+
+const USE_MYSQL = String(process.env.DB_CLIENT || 'sqlite').toLowerCase() === 'mysql';
+
+function envBoolean(value, defaultValue) {
+  if (value === undefined || value === null || value === '') return defaultValue;
+  return ['1', 'true', 'yes', 'sim', 'on'].includes(String(value).toLowerCase());
+}
+
+function shouldSeedDatabase() {
+  // Mantém o modo demonstração do SQLite. No MySQL, dados fictícios só são
+  // inseridos quando o administrador habilitar DB_SEED=true explicitamente.
+  return envBoolean(process.env.DB_SEED, !USE_MYSQL);
+}
 
 let dbPool;
 
 if (USE_MYSQL) {
   const mysql = require('mysql2/promise');
-  dbPool = mysql.createPool({
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASS || '',
-    database: process.env.DB_NAME || 'uber_fleet_db',
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
-    timezone: '-03:00',
-  });
 
-  dbPool.getConnection()
-    .then(conn => {
-      console.log('✅ MySQL conectado com sucesso!');
-      conn.release();
-    })
-    .catch(err => {
-      console.error('❌ Erro ao conectar MySQL:', err.message);
-    });
+  const databaseName = process.env.DB_NAME || 'uber_fleet_db';
+  const sslEnabled = envBoolean(process.env.DB_SSL, false);
+  let mysqlPool = null;
+  let initPromise = null;
 
+  function quoteIdentifier(identifier) {
+    return `\`${String(identifier).replace(/`/g, '``')}\``;
+  }
+
+  function connectionOptions(includeDatabase = false) {
+    const options = {
+      host: process.env.DB_HOST || 'localhost',
+      port: Number(process.env.DB_PORT || 3306),
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASS || '',
+      charset: 'utf8mb4',
+      timezone: process.env.DB_TIMEZONE || '-03:00',
+      connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT || 10000),
+    };
+
+    if (includeDatabase) options.database = databaseName;
+    if (sslEnabled) {
+      options.ssl = {
+        rejectUnauthorized: envBoolean(process.env.DB_SSL_REJECT_UNAUTHORIZED, true),
+      };
+    }
+
+    return options;
+  }
+
+  async function ensureMysqlDatabase() {
+    let adminConnection;
+
+    try {
+      adminConnection = await mysql.createConnection(connectionOptions(false));
+      await adminConnection.query(
+        `CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(databaseName)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      );
+      console.log(`✅ Banco MySQL "${databaseName}" disponível.`);
+    } catch (createError) {
+      // Serviços MySQL gerenciados frequentemente não dão permissão de CREATE
+      // DATABASE, mas já entregam o banco criado. Nesse caso, basta validar que
+      // o banco configurado pode ser acessado.
+      let databaseConnection;
+      try {
+        databaseConnection = await mysql.createConnection(connectionOptions(true));
+        await databaseConnection.ping();
+        console.warn(`⚠️ Sem permissão para criar o banco; usando "${databaseName}" já existente.`);
+      } catch (accessError) {
+        const error = new Error(
+          `Não foi possível criar ou acessar o banco MySQL "${databaseName}": ${accessError.message}`
+        );
+        error.code = accessError.code || createError.code;
+        error.cause = createError;
+        throw error;
+      } finally {
+        if (databaseConnection) await databaseConnection.end();
+      }
+    } finally {
+      if (adminConnection) await adminConnection.end();
+    }
+  }
+
+  async function initMysql() {
+    // Enquanto a preparação estiver em andamento, todas as consultas aguardam
+    // a mesma Promise e nunca acessam tabelas antes do fim das migrações.
+    if (initPromise) return initPromise;
+    if (mysqlPool) return mysqlPool;
+
+    initPromise = (async () => {
+      await ensureMysqlDatabase();
+
+      mysqlPool = mysql.createPool({
+        ...connectionOptions(true),
+        waitForConnections: true,
+        connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+        queueLimit: 0,
+      });
+
+      const connection = await mysqlPool.getConnection();
+      try {
+        await connection.ping();
+      } finally {
+        connection.release();
+      }
+
+      if (envBoolean(process.env.DB_AUTO_MIGRATE, true)) {
+        await runMigrations(mysqlPool, databaseName);
+      } else {
+        console.warn('⚠️ Migrações automáticas do MySQL desativadas por DB_AUTO_MIGRATE=false.');
+      }
+
+      if (shouldSeedDatabase()) {
+        await seedDatabase({
+          query: (sql, params) => mysqlPool.query(sql, params),
+        });
+      }
+
+      console.log('✅ MySQL conectado e pronto para uso.');
+      return mysqlPool;
+    })();
+
+    return initPromise;
+  }
+
+  dbPool = {
+    client: 'mysql',
+    initialize: initMysql,
+    query: async (sql, params) => {
+      const pool = await initMysql();
+      return pool.query(sql, params);
+    },
+    getConnection: async () => {
+      const pool = await initMysql();
+      return pool.getConnection();
+    },
+    end: async () => {
+      if (mysqlPool) {
+        await mysqlPool.end();
+        mysqlPool = null;
+        initPromise = null;
+      }
+    },
+  };
 } else {
-  // ── Motor SQLite Embutido (sql.js) de Alta Performance com Persistência em Arquivo ──
+  // ── Motor SQLite Embutido (sql.js) com persistência em arquivo ──
   const initSqlJs = require('sql.js');
-  const { seedDatabase } = require('./seed');
 
   const dataDir = path.join(__dirname, '../../data');
   const dbPath = path.join(dataDir, 'database.sqlite');
@@ -103,38 +220,40 @@ if (USE_MYSQL) {
 
       registerUdfs(sqliteDb);
 
-      // Habilita foreign keys
       try {
         sqliteDb.run('PRAGMA foreign_keys = ON;');
-      } catch (e) {}
+      } catch (error) {
+        console.warn('⚠️ Não foi possível habilitar foreign keys no SQLite:', error.message);
+      }
 
-      // Executa criação de tabelas (setup.sql adaptado)
+      // Executa a criação idempotente das tabelas do setup.sql.
       const schemaPath = path.join(__dirname, '../../../setup.sql');
       if (fs.existsSync(schemaPath)) {
         let schemaSql = fs.readFileSync(schemaPath, 'utf8');
-        // Tradução de tipos e sintaxe MySQL para SQLite
         schemaSql = schemaSql
           .replace(/INT\s+AUTO_INCREMENT\s+PRIMARY\s+KEY/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
           .replace(/AUTO_INCREMENT/gi, 'AUTOINCREMENT')
           .replace(/ENUM\([^)]+\)/gi, 'TEXT')
           .replace(/DECIMAL\(\d+,\s*\d+\)/gi, 'REAL')
           .replace(/DATETIME/gi, 'TEXT')
-          .replace(/DATE\s+NOT\s+NULL/gi, 'TEXT NOT NULL');
+          .replace(/DATE\s+NOT\s+NULL/gi, 'TEXT NOT NULL')
+          .replace(/\)\s*ENGINE=InnoDB\s+DEFAULT\s+CHARSET=utf8mb4\s+COLLATE=utf8mb4_unicode_ci/gi, ')');
 
-        const statements = schemaSql.split(';').map(s => s.trim()).filter(s => s.length > 0);
-        for (const stmt of statements) {
+        const statements = schemaSql.split(';').map(s => s.trim()).filter(Boolean);
+        for (const statement of statements) {
           try {
-            sqliteDb.run(stmt);
-          } catch (e) {
-            console.warn('⚠️ Aviso ao executar schema:', e.message);
+            sqliteDb.run(statement);
+          } catch (error) {
+            console.warn('⚠️ Aviso ao executar schema SQLite:', error.message);
           }
         }
       }
 
-      // Popula o banco com seed data se estiver vazio
-      await seedDatabase({
-        query: (sql, params) => runSqliteQuery(sql, params)
-      });
+      if (shouldSeedDatabase()) {
+        await seedDatabase({
+          query: (sql, params) => runSqliteQuery(sql, params),
+        });
+      }
 
       saveToDisk();
       return sqliteDb;
@@ -157,64 +276,67 @@ if (USE_MYSQL) {
   async function runSqliteQuery(sql, params = []) {
     const db = await initSqlite();
 
-    // Normalização SQL para compatibilidade com SQLite
-    let normSql = sql.replace(/\s+FOR\s+UPDATE/gi, '');
-
-    // Sanitiza params para não ter undefined
-    const cleanParams = (params || []).map(p => p === undefined ? null : p);
-
-    const isSelect = /^\s*(SELECT|PRAGMA|EXPLAIN|WITH)/i.test(normSql);
+    let normalizedSql = sql.replace(/\s+FOR\s+UPDATE/gi, '');
+    const cleanParams = (params || []).map(param => param === undefined ? null : param);
+    const isSelect = /^\s*(SELECT|PRAGMA|EXPLAIN|WITH)/i.test(normalizedSql);
 
     if (isSelect) {
-      const stmt = db.prepare(normSql);
-      stmt.bind(cleanParams);
+      const statement = db.prepare(normalizedSql);
+      statement.bind(cleanParams);
 
       const rows = [];
-      while (stmt.step()) {
-        const row = stmt.getAsObject();
-        rows.push(row);
+      while (statement.step()) {
+        rows.push(statement.getAsObject());
       }
-      stmt.free();
+      statement.free();
       return [rows, []];
-    } else {
-      // Modificações (INSERT, UPDATE, DELETE, etc.)
-      db.run(normSql, cleanParams);
-      const affectedRows = db.getRowsModified();
-      let insertId = null;
-
-      if (/^\s*INSERT/i.test(normSql)) {
-        try {
-          const res = db.exec('SELECT last_insert_rowid() as id');
-          if (res && res[0] && res[0].values && res[0].values[0]) {
-            insertId = res[0].values[0][0];
-          }
-        } catch (e) {}
-      }
-
-      saveToDisk();
-      return [{ insertId, affectedRows }, []];
     }
+
+    db.run(normalizedSql, cleanParams);
+    const affectedRows = db.getRowsModified();
+    let insertId = null;
+
+    if (/^\s*INSERT/i.test(normalizedSql)) {
+      try {
+        const result = db.exec('SELECT last_insert_rowid() as id');
+        if (result?.[0]?.values?.[0]) {
+          insertId = result[0].values[0][0];
+        }
+      } catch (error) {
+        console.warn('⚠️ Não foi possível obter o ID inserido no SQLite:', error.message);
+      }
+    }
+
+    saveToDisk();
+    return [{ insertId, affectedRows }, []];
   }
 
   dbPool = {
-    query: async (sql, params) => {
-      return runSqliteQuery(sql, params);
-    },
+    client: 'sqlite',
+    initialize: initSqlite,
+    query: async (sql, params) => runSqliteQuery(sql, params),
     getConnection: async () => {
       await initSqlite();
       return {
         query: async (sql, params) => runSqliteQuery(sql, params),
         beginTransaction: async () => {
-          try { await runSqliteQuery('BEGIN TRANSACTION'); } catch (e) {}
+          try { await runSqliteQuery('BEGIN TRANSACTION'); } catch (error) {}
         },
         commit: async () => {
-          try { await runSqliteQuery('COMMIT'); } catch (e) {}
+          try { await runSqliteQuery('COMMIT'); } catch (error) {}
         },
         rollback: async () => {
-          try { await runSqliteQuery('ROLLBACK'); } catch (e) {}
+          try { await runSqliteQuery('ROLLBACK'); } catch (error) {}
         },
         release: () => {},
       };
+    },
+    end: async () => {
+      if (!sqliteDb) return;
+      saveToDisk();
+      sqliteDb.close();
+      sqliteDb = null;
+      initPromise = null;
     },
   };
 }

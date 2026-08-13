@@ -4,10 +4,15 @@
   "description": "Sistema de Gestão de Frotas — Uber/99",
   "private": true,
   "scripts": {
-    "postinstall": "cd backend && npm install && cd ../frontend && npm install",
+    "postinstall": "cd backend && npm install && cd ../frontend && npm install && cd ../bot && npm install",
+    "dev": "concurrently --kill-others-on-fail --names BACKEND,FRONTEND,BOT --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:bot\"",
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "dev:bot": "cd bot && npm run dev",
+    "db:migrate": "cd backend && npm run db:migrate",
     "start:backend": "node backend/src/index.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.4"
   }
 }
