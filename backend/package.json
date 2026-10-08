@@ -7,8 +7,17 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon --watch src --ext js,json src/index.js",
-    "db:create": "node src/config/migrate-cli.js",
-    "db:migrate": "node src/config/migrate-cli.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/infrastructure/database/migrate.ts",
+    "db:bootstrap": "tsx src/infrastructure/database/bootstrap.ts",
+    "db:create": "tsx src/infrastructure/database/bootstrap.ts",
+    "db:clear": "tsx scripts/db-clear.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx src/infrastructure/database/seed.ts",
+    "db:introspect": "tsx scripts/schema-introspect.ts",
+    "db:lint": "tsx scripts/db-lint.ts",
+    "db:verify": "tsx scripts/db-verify.ts",
+    "typecheck": "tsc --noEmit",
     "test": "node --test"
   },
   "dependencies": {
@@ -17,6 +26,7 @@
     "cors": "^2.8.5",
     "dayjs": "^1.11.10",
     "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.45.3",
     "express": "^4.18.2",
     "express-rate-limit": "^7.1.1",
     "helmet": "^7.0.0",
@@ -26,6 +36,10 @@
     "sql.js": "^1.14.1"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "@types/node": "^22.20.5",
+    "drizzle-kit": "^0.31.11",
+    "nodemon": "^3.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1791422353659,
+      "tag": "0000_cynical_wallflower",
+      "breakpoints": true
+    }
+  ]
+}

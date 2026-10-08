@@ -66,13 +66,17 @@ O workspace de destino e suas dependências ficam declarados no `package.json` c
 uber99/
 ├── backend/                 # API Express e acesso a SQLite/MySQL
 │   ├── src/
-│   │   ├── config/          # Banco, autenticação, pagamentos e migrações
+│   │   ├── config/          # Banco, autenticação e pagamentos
 │   │   ├── controllers/     # Fluxos HTTP e regras da aplicação
+│   │   ├── infrastructure/  # Camada de dados Drizzle (schema e scripts db:*)
 │   │   ├── models/          # Consultas e acesso aos dados
 │   │   ├── routes/          # Rotas da API
 │   │   ├── services/        # Integrações reutilizáveis (ex.: botClient)
 │   │   ├── utils/           # Funções utilitárias
 │   │   └── webhooks/        # Webhooks externos
+│   ├── scripts/             # Ferramentas db:lint, db:verify, db:clear, db:introspect
+│   ├── drizzle/             # Migrações SQL geradas pelo drizzle-kit (versionadas)
+│   ├── drizzle.config.ts    # Configuração do Drizzle Kit (MySQL)
 │   └── test/                # Testes do backend (node:test)
 ├── frontend/                # React, React Router, Tailwind e Vite
 │   └── src/
@@ -87,7 +91,7 @@ uber99/
 ├── .github/workflows/       # Verificações automáticas de CI
 ├── package.json             # Workspaces, comandos e ferramentas comuns
 ├── package-lock.json        # Lockfile único do monorepo
-└── setup.sql                # Schema relacional inicial
+└── setup.sql                # Schema de referência (SQLite opcional; MySQL via Drizzle)
 ```
 
 As telas do frontend são importadas sob demanda, dividindo o bundle por rota. O frontend usa `/api` por padrão e o Vite encaminha as chamadas para a API, evitando URLs locais fixas no navegador.
@@ -108,7 +112,7 @@ Em `frontend/.env`, `VITE_API_URL=/api` mantém o cliente HTTP usando o proxy do
 
 | Variável                                              | Uso                                                                                 | Padrão                                              |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `DB_CLIENT`                                           | Banco (`sqlite` ou `mysql`)                                                         | `sqlite`                                            |
+| `DB_CLIENT`                                           | Banco (`mysql` é o principal; `sqlite` é opcional)                                  | `mysql`                                             |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexão MySQL                                                                       | `localhost`, `3306`, `root`, vazio, `uber_fleet_db` |
 | `DB_AUTO_MIGRATE`                                     | Aplicar migrações automaticamente no MySQL                                          | `true`                                              |
 | `DB_SEED`                                             | Carregar dados de demonstração                                                      | `true` no SQLite; `false` no MySQL                  |
@@ -125,13 +129,34 @@ Em `frontend/.env`, `VITE_API_URL=/api` mantém o cliente HTTP usando o proxy do
 
 ## Banco de dados
 
-### SQLite (padrão)
+O sistema usa **Drizzle ORM** para gerenciar o schema. O banco principal é o
+**MySQL**; o **SQLite** continua disponível como modo opcional (`DB_CLIENT=sqlite`)
+para rodar localmente sem serviços externos.
 
-Não exige serviço externo. Na primeira inicialização, o backend cria `backend/data/database.sqlite` e inicializa as tabelas do `setup.sql`. No modo demonstração, dados fictícios são incluídos por padrão; use `DB_SEED=false` para desativar.
+### Comandos
 
-### MySQL
+Todos os comandos rodam na raiz do monorepo e são encaminhados ao workspace do
+backend:
 
-Configure `backend/.env`:
+| Comando         | O que faz                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `db:generate`   | Gera uma migração SQL a partir do schema (`drizzle-kit generate`)                           |
+| `db:migrate`    | Garante o banco e aplica as migrações pendentes                                             |
+| `db:bootstrap`  | Prepara um banco do zero: cria, migra e (opcionalmente) popula — flags `--seed`/`--no-seed` |
+| `db:create`     | Atalho de `db:bootstrap` (compatibilidade)                                                  |
+| `db:seed`       | Popula os dados de demonstração (idempotente)                                               |
+| `db:introspect` | Exporta o schema real do banco para `backend/schema-snapshot.json`                          |
+| `db:lint`       | Confere consistência: migrações × journal × `setup.sql` × schema.ts × banco ao vivo         |
+| `db:verify`     | Saúde do banco: conexão, migrações aplicadas, tabelas/colunas e contagem de linhas          |
+| `db:clear`      | Remove TODAS as tabelas (requer `-- --yes`)                                                 |
+| `db:studio`     | Abre o Drizzle Studio para navegar o MySQL                                                  |
+
+O schema de referência vive em `backend/src/infrastructure/database/schema.ts`;
+as migrações geradas ficam em `backend/drizzle/` e são versionadas.
+
+### MySQL (principal)
+
+Configure `backend/.env` (o padrão já é `DB_CLIENT=mysql`):
 
 ```env
 DB_CLIENT=mysql
@@ -143,18 +168,36 @@ DB_NAME=uber_fleet_db
 DB_AUTO_MIGRATE=true
 ```
 
-Ao iniciar, o backend conecta ao MySQL, prepara o banco quando permitido, cria/atualiza o schema e aplica as migrações pendentes antes de abrir a API. Não é necessário importar `setup.sql` manualmente. Se o provedor não permitir criar o banco, ele precisa existir e o usuário configurado deve poder criar/alterar tabelas e índices.
+Preparação do banco:
 
 ```bash
-npm run db:create
-npm run db:migrate
+npm run db:bootstrap   # cria o banco, aplica as migrações e opcionalmente popula
+npm run db:verify      # confirma que está tudo aplicado
 ```
 
-Os dois comandos executam o inicializador idempotente. Em MySQL, os dados de exemplo só são inseridos se `DB_SEED=true` for definido explicitamente.
+Ao iniciar, o backend conecta ao MySQL, prepara o banco quando permitido e
+aplica as migrações Drizzle pendentes antes de abrir a API (`DB_AUTO_MIGRATE=true`).
+Se o provedor não permitir criar o banco, ele precisa existir e o usuário
+configurado deve poder criar/alterar tabelas e índices. Em MySQL, os dados de
+demonstração só são inseridos se `DB_SEED=true` ou `npm run db:seed` for
+executado explicitamente.
+
+### SQLite (opcional)
+
+Defina `DB_CLIENT=sqlite` no `backend/.env` (ou no ambiente). Não exige
+serviço externo: na primeira inicialização o backend cria
+`backend/data/database.sqlite` e inicializa as tabelas do `setup.sql`
+(adaptado automaticamente para o dialeto SQLite). O seed de demonstração é
+incluído por padrão; use `DB_SEED=false` para desativá-lo.
+
+Os comandos `db:migrate`, `db:bootstrap`, `db:seed`, `db:lint`, `db:verify`,
+`db:introspect` e `db:clear` também funcionam nesse modo. `db:generate` e
+`db:studio` são exclusivos do MySQL (o SQLite referencia o `setup.sql`, que o
+`db:lint` mantém em sincronia com o `schema.ts`).
 
 ## Qualidade e CI
 
-Os testes usam o runner nativo `node:test`, sem framework adicional. Adicione testes em `backend/test` ou `bot/test` e execute `npm test`. `npm run check` valida lint, formatação, testes e build localmente. O workflow `.github/workflows/ci.yml` executa a mesma verificação em Node 20 e 22 para pushes e pull requests.
+Os testes usam o runner nativo `node:test`, sem framework adicional. Adicione testes em `backend/test` ou `bot/test` e execute `npm test`. `npm run check` valida lint, formatação, typecheck do TypeScript, testes e build localmente. O workflow `.github/workflows/ci.yml` executa a mesma verificação em Node 20 e 22 para pushes e pull requests.
 
 ## WhatsApp Business API
 
