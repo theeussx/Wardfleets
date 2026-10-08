@@ -1,6 +1,10 @@
 
--- Schema principal do sistema.
--- O backend cria o database e executa este arquivo automaticamente via migrações.
+-- Schema de referência do sistema.
+-- MySQL (principal): o schema é gerenciado pelo Drizzle ORM em
+--   backend/src/infrastructure/database/schema.ts
+--   (npm run db:generate e npm run db:migrate).
+-- SQLite (opcional, DB_CLIENT=sqlite): o backend adapta e executa este arquivo
+--   automaticamente. O `npm run db:lint` confere este arquivo x schema.ts.
 
 -- Tabela de Motoristas
 CREATE TABLE IF NOT EXISTS motoristas (

@@ -48,6 +48,7 @@ uber_fleet_db.session
 backend/data/
 dump.sql
 backup.sql
+backend/schema-snapshot.json
 
 # =========================
 # Configs locais de editor

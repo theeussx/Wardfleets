@@ -22,16 +22,25 @@
     "start": "npm run start:backend",
     "start:backend": "npm run start --workspace=@uber99/backend",
     "start:bot": "npm run start --workspace=@uber99/bot",
-    "db:create": "npm run db:create --workspace=@uber99/backend",
-    "db:migrate": "npm run db:migrate --workspace=@uber99/backend",
+    "db:create": "npm run db:create --workspace=@uber99/backend --",
+    "db:generate": "npm run db:generate --workspace=@uber99/backend --",
+    "db:migrate": "npm run db:migrate --workspace=@uber99/backend --",
+    "db:bootstrap": "npm run db:bootstrap --workspace=@uber99/backend --",
+    "db:clear": "npm run db:clear --workspace=@uber99/backend --",
+    "db:studio": "npm run db:studio --workspace=@uber99/backend --",
+    "db:seed": "npm run db:seed --workspace=@uber99/backend --",
+    "db:introspect": "npm run db:introspect --workspace=@uber99/backend --",
+    "db:lint": "npm run db:lint --workspace=@uber99/backend --",
+    "db:verify": "npm run db:verify --workspace=@uber99/backend --",
     "lint": "eslint . --ext .js,.jsx,.cjs",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspace=@uber99/backend",
     "test": "npm run test --workspaces --if-present",
     "test:backend": "npm run test --workspace=@uber99/backend",
     "test:bot": "npm run test --workspace=@uber99/bot",
-    "check": "npm run lint && npm run format:check && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
   },
   "overrides": {
     "shell-quote": "1.11.0"

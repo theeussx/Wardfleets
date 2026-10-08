@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "drizzle.config.ts",
+    "scripts/**/*.ts",
+    "src/infrastructure/**/*.ts",
+    "src/infrastructure/**/*.js",
+    "src/config/env.js",
+    "src/config/mysql-admin.js",
+    "src/config/seed.js",
+    "src/config/sqlite-schema.js",
+    "src/config/sqlite-store.js"
+  ],
+  "exclude": ["node_modules", "data", "drizzle"]
+}
