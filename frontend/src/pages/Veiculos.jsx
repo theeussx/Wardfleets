@@ -157,6 +157,41 @@ export default function Veiculos() {
       setErro('Preencha todos os campos obrigatórios.');
       return;
     }
+    if (form.marca.length > 100 || form.modelo.length > 100) {
+      setErro('Marca e modelo devem ter no máximo 100 caracteres.');
+      return;
+    }
+    if (form.cor && form.cor.length > 50) {
+      setErro('A cor deve ter no máximo 50 caracteres.');
+      return;
+    }
+    if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(form.placa)) {
+      setErro('Informe uma placa válida no formato ABC1D23.');
+      return;
+    }
+    const ano = Number(form.ano);
+    const quilometragem = Number(form.quilometragem);
+    const semanal = Number(form.valor_semanal);
+    const mensal = Number(form.valor_mensal);
+    if (!Number.isInteger(ano) || ano < 1980 || ano > 2100) {
+      setErro('Informe um ano entre 1980 e 2100.');
+      return;
+    }
+    if (!Number.isInteger(quilometragem) || quilometragem < 0 || quilometragem > 999999999) {
+      setErro('A quilometragem deve ser um número inteiro entre 0 e 999.999.999.');
+      return;
+    }
+    if (
+      !Number.isFinite(semanal) ||
+      semanal <= 0 ||
+      semanal > 99999999.99 ||
+      !Number.isFinite(mensal) ||
+      mensal <= 0 ||
+      mensal > 99999999.99
+    ) {
+      setErro('Os valores devem estar entre R$ 0,01 e R$ 99.999.999,99.');
+      return;
+    }
     setSaving(true);
     try {
       if (modal === 'create') await api.criarVeiculo(form);
@@ -247,32 +282,49 @@ export default function Veiculos() {
                 value={form.marca}
                 onChange={(e) => setForm({ ...form, marca: e.target.value })}
                 placeholder="Toyota"
+                maxLength={100}
               />
               <Input
                 label="Modelo *"
                 value={form.modelo}
                 onChange={(e) => setForm({ ...form, modelo: e.target.value })}
                 placeholder="Corolla"
+                maxLength={100}
               />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
               <Input
                 label="Placa *"
                 value={form.placa}
-                onChange={(e) => setForm({ ...form, placa: e.target.value.toUpperCase() })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    placa: e.target.value
+                      .replace(/[^a-z0-9]/gi, '')
+                      .toUpperCase()
+                      .slice(0, 7),
+                  })
+                }
                 placeholder="ABC1D23"
+                maxLength={7}
+                pattern="[A-Z]{3}[0-9][A-Z0-9][0-9]{2}"
+                title="Informe uma placa válida, por exemplo ABC1D23"
               />
               <Input
                 label="Ano"
                 type="number"
                 value={form.ano}
                 onChange={(e) => setForm({ ...form, ano: e.target.value })}
+                min={1980}
+                max={2100}
+                step={1}
               />
               <Input
                 label="Cor"
                 value={form.cor}
                 onChange={(e) => setForm({ ...form, cor: e.target.value })}
                 placeholder="Prata"
+                maxLength={50}
               />
             </div>
             <Input
@@ -280,6 +332,9 @@ export default function Veiculos() {
               type="number"
               value={form.quilometragem}
               onChange={(e) => setForm({ ...form, quilometragem: e.target.value })}
+              min={0}
+              max={999999999}
+              step={1}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <Input
@@ -288,6 +343,8 @@ export default function Veiculos() {
                 step="0.01"
                 value={form.valor_semanal}
                 onChange={(e) => setForm({ ...form, valor_semanal: e.target.value })}
+                min={0.01}
+                max={99999999.99}
               />
               <Input
                 label="Valor Mensal *"
@@ -295,6 +352,8 @@ export default function Veiculos() {
                 step="0.01"
                 value={form.valor_mensal}
                 onChange={(e) => setForm({ ...form, valor_mensal: e.target.value })}
+                min={0.01}
+                max={99999999.99}
               />
             </div>
             {modal === 'edit' && (
