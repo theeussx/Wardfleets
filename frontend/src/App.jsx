@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import api from './services/api.js';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Veiculos = lazy(() => import('./pages/Veiculos'));
@@ -100,7 +101,7 @@ function ProtectedLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
+    const storedUser = sessionStorage.getItem('user');
     if (storedUser) setUser(JSON.parse(storedUser));
   }, []);
 
@@ -114,9 +115,10 @@ function ProtectedLayout() {
   );
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.href = '/login';
+    api.logout().finally(() => {
+      sessionStorage.removeItem('user');
+      window.location.href = '/login';
+    });
   };
 
   const navLinkStyle = (isActive) => ({
@@ -423,15 +425,22 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const token = localStorage.getItem('token');
-      setIsAuthenticated(!!token);
-      setLoading(false);
+    const checkAuth = async () => {
+      try {
+        const result = await api.me();
+        sessionStorage.setItem('user', JSON.stringify(result.user));
+        setIsAuthenticated(true);
+      } catch {
+        sessionStorage.removeItem('user');
+        setIsAuthenticated(false);
+      } finally {
+        setLoading(false);
+      }
     };
 
     checkAuth();
 
-    // Listener para mudanças no localStorage (incluindo do Login)
+    // Revalida a sessão quando o login muda em outra aba
     window.addEventListener('storage', checkAuth);
     window.addEventListener('auth-change', checkAuth);
 

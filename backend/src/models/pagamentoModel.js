@@ -46,6 +46,14 @@ const PagamentoModel = {
     return rows[0] || null;
   },
 
+  async findPendingByLocacao(id_locacao) {
+    const [rows] = await db.query(
+      "SELECT * FROM pagamentos WHERE id_locacao = ? AND status = 'pendente' ORDER BY data_criacao DESC LIMIT 1",
+      [id_locacao],
+    );
+    return rows[0] || null;
+  },
+
   async create(data) {
     const { id_locacao, mp_preference_id, valor } = data;
     const [result] = await db.query(
@@ -58,25 +66,33 @@ const PagamentoModel = {
   },
 
   async aprovar(id, { mp_payment_id, metodo_pagamento }) {
-    // Verifica o status atual do pagamento antes de aprovar
-    const [currentPayment] = await db.query('SELECT status FROM pagamentos WHERE id = ?', [id]);
-
-    if (currentPayment[0] && currentPayment[0].status === 'aprovado') {
-      console.log(`⚠️ Pagamento ${id} já está aprovado. Ignorando re-aprovação.`);
-      return; // Já aprovado, não faz nada
+    const conn = await db.getConnection();
+    await conn.beginTransaction();
+    try {
+      const [currentPayment] = await conn.query(
+        'SELECT status FROM pagamentos WHERE id = ? FOR UPDATE',
+        [id],
+      );
+      if (!currentPayment[0]) throw new Error('Pagamento não encontrado.');
+      if (currentPayment[0].status === 'aprovado') return false;
+      await conn.query(
+        `UPDATE pagamentos SET status = 'aprovado', mp_payment_id = ?, metodo_pagamento = ?, data_pagamento = ?
+         WHERE id = ? AND status <> 'aprovado'`,
+        [
+          mp_payment_id || 'manual_demo',
+          metodo_pagamento || 'pix_demo',
+          dayjs().format('YYYY-MM-DD HH:mm:ss'),
+          id,
+        ],
+      );
+      await conn.commit();
+      return true;
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
     }
-
-    await db.query(
-      `UPDATE pagamentos
-       SET status = 'aprovado', mp_payment_id = ?, metodo_pagamento = ?, data_pagamento = ?
-       WHERE id = ?`,
-      [
-        mp_payment_id || 'manual_demo',
-        metodo_pagamento || 'pix_demo',
-        dayjs().format('YYYY-MM-DD HH:mm:ss'),
-        id,
-      ],
-    );
   },
 
   async rejeitar(id) {

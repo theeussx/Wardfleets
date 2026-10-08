@@ -11,7 +11,6 @@ const qrcode = require('qrcode-terminal');
 const express = require('express');
 const path = require('node:path');
 const { handleMessage } = require('./handlers/menuHandler');
-const api = require('./services/apiService');
 const msg = require('./utils/messages');
 const { identificarRemetente } = require('./utils/jid');
 
@@ -56,7 +55,7 @@ async function conectar() {
 
     if (connection === 'open') {
       console.log('WhatsApp conectado! Numero: ' + sock.user?.id?.split(':')[0]);
-      iniciarAgendamentos();
+      console.log('WhatsApp conectado; lembretes são coordenados exclusivamente pelo backend.');
     }
   });
 
@@ -96,7 +95,8 @@ function iniciarServidorNotificacoes() {
   app.use(express.json());
 
   app.use((req, res, next) => {
-    const secret = process.env.BOT_API_SECRET || 'secret-bot-uber99';
+    const secret = process.env.BOT_API_SECRET;
+    if (!secret) return res.status(503).json({ error: 'Bot não configurado.' });
     if (req.headers['x-api-secret'] !== secret) {
       return res.status(401).json({ error: 'Nao autorizado.' });
     }
@@ -117,6 +117,12 @@ function iniciarServidorNotificacoes() {
         await sock.sendMessage(jid, { text: msg.pagamentoConfirmado(dados) });
       } else if (tipo === 'manutencao_concluida') {
         await sock.sendMessage(jid, { text: msg.manutencaoConcluida(dados.placa, dados.modelo) });
+      } else if (tipo === 'lembrete_vencimento_amanha') {
+        await sock.sendMessage(jid, { text: msg.lembrete24h(dados) });
+      } else if (tipo === 'lembrete_vencimento_hoje') {
+        await sock.sendMessage(jid, { text: msg.lembreteHoje(dados) });
+      } else if (tipo === 'aviso_inadimplencia') {
+        await sock.sendMessage(jid, { text: msg.avisoInadimplencia(dados) });
       } else if (tipo === 'aviso_massa' && Array.isArray(dados.destinatarios)) {
         for (const dest of dados.destinatarios) {
           const destJid = dest.replace(/\D/g, '') + '@s.whatsapp.net';
@@ -131,37 +137,6 @@ function iniciarServidorNotificacoes() {
 
   const PORT = process.env.BOT_PORT || 3002;
   app.listen(PORT, () => console.log('Servidor notificacoes na porta ' + PORT));
-}
-
-function iniciarAgendamentos() {
-  setInterval(
-    async () => {
-      if (new Date().getHours() === 8) await enviarLembretes();
-    },
-    60 * 60 * 1000,
-  );
-  console.log('Agendamentos iniciados (lembretes diarios as 8h)');
-}
-
-async function enviarLembretes() {
-  if (!sock) return;
-  try {
-    const amanha = await api.listarVencendoEm(1);
-    for (const l of amanha) {
-      const jid = l.motorista_whatsapp.replace(/\D/g, '') + '@s.whatsapp.net';
-      await sock.sendMessage(jid, { text: msg.lembrete24h(l) });
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    const hoje = await api.listarVencendoEm(0);
-    for (const l of hoje) {
-      const jid = l.motorista_whatsapp.replace(/\D/g, '') + '@s.whatsapp.net';
-      await sock.sendMessage(jid, { text: msg.lembreteHoje(l) });
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    console.log('Lembretes enviados: ' + amanha.length + ' amanha + ' + hoje.length + ' hoje');
-  } catch (err) {
-    console.error('Erro nos lembretes:', err.message);
-  }
 }
 
 console.log('Iniciando bot WhatsApp');

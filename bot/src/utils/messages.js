@@ -98,6 +98,11 @@ module.exports = {
     `Valor: *${fmt.valor(l.tipo_plano === 'semanal' ? l.valor_semanal : l.valor_mensal)}*\n\n` +
     `Digite 1 para gerar o link de pagamento.`,
 
+  avisoInadimplencia: (l) =>
+    `Aviso de inadimplencia\n\n` +
+    `O aluguel do veiculo *${l.modelo} (${l.placa})* esta vencido desde *${fmt.data(l.proximo_vencimento)}*.\n` +
+    `Acesse o link de pagamento enviado ou fale com o suporte.`,
+
   suporte: (owner) =>
     `Falar com Suporte\n\nhttps://wa.me/${owner}\n\n` + `_Atendimento: seg-sab, 8h-18h._`,
 

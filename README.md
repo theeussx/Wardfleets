@@ -27,9 +27,9 @@ O comando `npm run dev` inicia API, frontend e bot em paralelo. Os logs são ide
 - Painel: <http://localhost:5173>
 - API: <http://localhost:3001>
 - Saúde da API: <http://localhost:3001/health>
-- Acesso inicial de demonstração: `admin` / `admin123`
+  O login é definido exclusivamente pelas variáveis do backend. Não existe credencial padrão segura: defina `ADMIN_USER` e `ADMIN_PASS_HASH` (bcrypt) antes de iniciar.
 
-> **Produção:** altere as credenciais padrão, configure `JWT_SECRET` e `BOT_API_SECRET` e use segredos fortes. Nunca versione arquivos `.env` ou credenciais do WhatsApp.
+> **Segurança:** em produção, `JWT_SECRET` e `BOT_API_SECRET` precisam ter pelo menos 32 caracteres, o CORS aceita somente `FRONTEND_URL`, o painel usa cookie `HttpOnly` e o bot possui escopo limitado. Nunca versione arquivos `.env` ou credenciais do WhatsApp.
 
 ## Comandos npm
 
@@ -117,10 +117,10 @@ Em `frontend/.env`, `VITE_API_URL=/api` mantém o cliente HTTP usando o proxy do
 | `DB_AUTO_MIGRATE`                                     | Aplicar migrações automaticamente no MySQL                                          | `true`                                              |
 | `DB_SEED`                                             | Carregar dados de demonstração                                                      | `true` no SQLite; `false` no MySQL                  |
 | `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED`                | TLS do MySQL                                                                        | `false`, `true`                                     |
-| `ADMIN_USER`, `ADMIN_PASSWORD`                        | Credenciais do painel                                                               | `admin`, `admin123`                                 |
-| `JWT_SECRET`                                          | Assinatura dos tokens                                                               | Valor de demonstração; substitua em produção        |
+| `ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_PASS_HASH`     | Credenciais do painel; prefira `ADMIN_PASS_HASH`                                    | não configurado                                     |
+| `JWT_SECRET`                                          | Assinatura dos tokens; mínimo de 32 caracteres em produção                          | obrigatório em produção                             |
 | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`                | Integração Mercado Pago                                                             | não configurado                                     |
-| `BOT_API_SECRET`                                      | Chave compartilhada entre backend e bot                                             | valor de demonstração; mantenha igual nos dois      |
+| `BOT_API_SECRET`                                      | Chave compartilhada com escopo limitado entre backend e bot                         | obrigatório em produção                             |
 | `BOT_URL`                                             | URL do serviço de notificações usado pelo backend                                   | `http://localhost:3002`                             |
 | `BOT_REQUEST_TIMEOUT`                                 | Timeout das notificações enviadas pelo backend (ms)                                 | `4000`                                              |
 | `BACKEND_URL`                                         | URL da API usada pelo bot                                                           | `http://localhost:3001`                             |

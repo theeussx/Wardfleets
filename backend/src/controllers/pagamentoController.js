@@ -26,6 +26,17 @@ const PagamentoController = {
       if (locacao.status === 'finalizado') {
         return res.status(400).json({ error: 'Locação finalizada.' });
       }
+      const pendente = await PagamentoModel.findPendingByLocacao(id_locacao);
+      if (pendente) {
+        return res.json({
+          pagamento_id: pendente.id,
+          preference_id: pendente.mp_preference_id,
+          checkout_url: `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${encodeURIComponent(pendente.mp_preference_id)}`,
+          pix_url: null,
+          demo: String(pendente.mp_preference_id || '').startsWith('pref_demo_'),
+          reused: true,
+        });
+      }
 
       const valor =
         locacao.tipo_plano === 'semanal'
@@ -110,10 +121,13 @@ const PagamentoController = {
         return res.status(400).json({ error: 'Pagamento já está aprovado.' });
       }
 
-      await PagamentoModel.aprovar(id, {
+      const aprovadoAgora = await PagamentoModel.aprovar(id, {
         mp_payment_id: `demo_${Date.now()}`,
         metodo_pagamento: 'pix_demo',
       });
+      if (!aprovadoAgora) {
+        return res.status(409).json({ error: 'Pagamento já foi processado.' });
+      }
 
       // Atualiza data de vencimento da locação
       const locacao = await LocacaoModel.findById(pag.id_locacao);

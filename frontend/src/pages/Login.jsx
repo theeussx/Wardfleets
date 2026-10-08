@@ -18,9 +18,7 @@ export default function Login() {
     try {
       const response = await api.login(username, password);
 
-      // Armazena o token e dados do usuário no localStorage
-      localStorage.setItem('token', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      sessionStorage.setItem('user', JSON.stringify(response.user));
 
       // Força atualização do estado de autenticação no App
       window.dispatchEvent(new Event('storage'));

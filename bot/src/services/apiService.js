@@ -7,7 +7,7 @@ const api = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
-    'x-api-secret': process.env.BOT_API_SECRET || 'secret-bot-uber99',
+    'x-api-secret': process.env.BOT_API_SECRET,
   },
 });
 

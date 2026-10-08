@@ -1,46 +1,55 @@
 const express = require('express');
 const router = express.Router();
 const ManutencaoModel = require('../models/manutencaoModel');
-// FIX: Importa o controller correto para usar a lógica de notificação WhatsApp
-const manutencaoController = require('../controllers/manutencaoController');
-
+const controller = require('../controllers/manutencaoController');
+const v = require('../utils/validation');
 router.get('/', async (req, res) => {
   try {
+    if (req.query.status)
+      v.enumValue(req.query.status, 'Status', [
+        'pendente',
+        'em_andamento',
+        'concluido',
+        'cancelado',
+      ]);
     res.json(await ManutencaoModel.findAll(req.query));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
   }
 });
-
 router.get('/:id', async (req, res) => {
   try {
-    const m = await ManutencaoModel.findById(req.params.id);
-    if (!m) return res.status(404).json({ error: 'Manutenção não encontrada.' });
-    res.json(m);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const item = await ManutencaoModel.findById(v.id(req.params.id));
+    if (!item) return res.status(404).json({ error: 'Manutenção não encontrada.' });
+    res.json(item);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
   }
 });
-
-function validarManutencao(req, res, next) {
-  const { id_veiculo, descricao_problema } = req.body;
-  if (!id_veiculo || !descricao_problema || !String(descricao_problema).trim()) {
-    return res
-      .status(400)
-      .json({ error: 'Selecione o veículo e descreva o problema detalhadamente.' });
-  }
-  next();
-}
-
-router.post('/', validarManutencao, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
+    v.rejectUnknown(req.body, ['id_veiculo', 'descricao_problema', 'custo_estimado']);
+    req.body.id_veiculo = v.id(req.body.id_veiculo, 'Veículo');
+    req.body.descricao_problema = v.text(req.body.descricao_problema, 'Descrição', {
+      min: 10,
+      max: 5000,
+    });
+    if (req.body.custo_estimado !== undefined && req.body.custo_estimado !== null)
+      req.body.custo_estimado = v.positiveMoney(req.body.custo_estimado, 'Custo');
     res.status(201).json(await ManutencaoModel.create(req.body));
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
   }
 });
-
-// FIX: Usa o controller (que notifica o WhatsApp bot) em vez de chamar o model diretamente
-router.patch('/:id/status', manutencaoController.atualizarStatus);
-
+router.patch('/:id/status', async (req, res, next) => {
+  try {
+    v.id(req.params.id);
+    v.enumValue(req.body.status, 'Status', ['pendente', 'em_andamento', 'concluido', 'cancelado']);
+    if (req.body.custo_estimado !== undefined && req.body.custo_estimado !== null)
+      v.positiveMoney(req.body.custo_estimado, 'Custo');
+    return controller.atualizarStatus(req, res);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
+});
 module.exports = router;

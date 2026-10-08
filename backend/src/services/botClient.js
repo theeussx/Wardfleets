@@ -5,7 +5,9 @@ const baseUrl = (process.env.BOT_URL || `http://localhost:${process.env.BOT_PORT
   /\/+$/,
   '',
 );
-const apiSecret = process.env.BOT_API_SECRET || 'secret-bot-uber99';
+const apiSecret = process.env.BOT_API_SECRET;
+if (process.env.NODE_ENV === 'production' && !apiSecret)
+  throw new Error('BOT_API_SECRET não configurado.');
 const timeout = Number(process.env.BOT_REQUEST_TIMEOUT || 4000);
 
 async function notificarBot(tipo, dados) {
