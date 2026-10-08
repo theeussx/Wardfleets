@@ -12,11 +12,14 @@ const api = axios.create({
 });
 
 api.interceptors.response.use(
-  res => res,
-  err => {
-    console.error(`[API] ${err.config?.method?.toUpperCase()} ${err.config?.url} =>`, err.response?.data || err.message);
+  (res) => res,
+  (err) => {
+    console.error(
+      `[API] ${err.config?.method?.toUpperCase()} ${err.config?.url} =>`,
+      err.response?.data || err.message,
+    );
     throw err;
-  }
+  },
 );
 
 module.exports = {
@@ -29,7 +32,7 @@ module.exports = {
 
   async buscarLocacaoAtiva(id_motorista) {
     const { data } = await api.get('/api/locacoes?status=ativo');
-    return data.find(l => l.id_motorista == id_motorista) || null;
+    return data.find((l) => l.id_motorista == id_motorista) || null;
   },
 
   async gerarLinkPagamento(id_locacao) {
@@ -38,7 +41,10 @@ module.exports = {
   },
 
   async abrirChamadoManutencao(id_veiculo, descricao) {
-    const { data } = await api.post('/api/manutencoes', { id_veiculo, descricao_problema: descricao });
+    const { data } = await api.post('/api/manutencoes', {
+      id_veiculo,
+      descricao_problema: descricao,
+    });
     return data;
   },
 

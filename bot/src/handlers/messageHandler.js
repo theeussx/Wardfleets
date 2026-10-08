@@ -1,7 +1,15 @@
-const { getSession, setEstado, setMotorista, resetSession, ESTADOS } = require('../services/sessionManager');
+const {
+  getSession,
+  setEstado,
+  setMotorista,
+  resetSession,
+  ESTADOS,
+} = require('../services/sessionManager');
 const ApiService = require('../services/apiService');
 const MSG = require('../utils/messages');
 require('dotenv').config();
+
+const OWNER_NUMBER = process.env.OWNER_WHATSAPP || process.env.OWNER_NUMBER;
 
 // Extrai texto puro da mensagem independente do tipo
 function extrairTexto(msg) {
@@ -20,8 +28,8 @@ const { identificarRemetente } = require('../utils/jid');
 async function handleMessage(sock, msg) {
   const { jid, telefone, ignorar } = identificarRemetente(msg, sock);
   if (ignorar || !telefone) return;
-  const numero  = telefone;
-  const texto   = extrairTexto(msg);
+  const numero = telefone;
+  const texto = extrairTexto(msg);
   const session = getSession(jid);
 
   const reply = async (t) => {
@@ -42,7 +50,6 @@ async function handleMessage(sock, msg) {
 
   // ── 2. Roteamento por estado ─────────────────────────────────────
   switch (session.estado) {
-
     // ── MENU PRINCIPAL ────────────────────────────────────────────
     case ESTADOS.MENU_PRINCIPAL: {
       const opcao = texto.replace(/[^0-9]/g, '');
@@ -89,7 +96,7 @@ async function handleMessage(sock, msg) {
         await reply(MSG.chamadoAberto(motorista.placa || 'seu veículo'));
 
         // Notifica dono da frota
-        const owner = `${process.env.OWNER_NUMBER}@s.whatsapp.net`;
+        const owner = `${OWNER_NUMBER}@s.whatsapp.net`;
         await sock.sendMessage(owner, {
           text: `🔧 *Novo Chamado de Manutenção*\n\n👤 Motorista: *${motorista.nome}*\n🚘 Veículo: *${motorista.placa}*\n📝 Problema: ${descricao}`,
         });
@@ -105,7 +112,7 @@ async function handleMessage(sock, msg) {
     // ── MODO SUPORTE HUMANO ───────────────────────────────────────
     case ESTADOS.SUPORTE: {
       // Encaminha mensagem para o dono
-      const owner = `${process.env.OWNER_NUMBER}@s.whatsapp.net`;
+      const owner = `${OWNER_NUMBER}@s.whatsapp.net`;
       await sock.sendMessage(owner, {
         text: `💬 *Mensagem de suporte*\n👤 ${motorista.nome} (${numero}):\n\n${texto}`,
       });
@@ -129,15 +136,19 @@ async function handlePagarAluguel(jid, motorista, reply, msg, sock) {
 
   try {
     const linkData = await ApiService.gerarLinkPagamento(atualizado.locacao_id);
-    await reply(MSG.linkPagamento({
-      plano: atualizado.tipo_plano,
-      valor: linkData.pagamento_id
-        ? (atualizado.tipo_plano === 'semanal' ? atualizado.valor_semanal : atualizado.valor_mensal)
-        : 0,
-      checkout_url: linkData.checkout_url,
-      placa: atualizado.placa,
-      proximo_vencimento: atualizado.proximo_vencimento,
-    }));
+    await reply(
+      MSG.linkPagamento({
+        plano: atualizado.tipo_plano,
+        valor: linkData.pagamento_id
+          ? atualizado.tipo_plano === 'semanal'
+            ? atualizado.valor_semanal
+            : atualizado.valor_mensal
+          : 0,
+        checkout_url: linkData.checkout_url,
+        placa: atualizado.placa,
+        proximo_vencimento: atualizado.proximo_vencimento,
+      }),
+    );
   } catch (err) {
     await reply('❌ Erro ao gerar link de pagamento. Tente novamente em instantes.');
   }
@@ -155,15 +166,17 @@ async function handleIniciarProblema(jid, motorista, reply) {
 async function handleSituacao(jid, motorista, reply) {
   try {
     const historico = await ApiService.buscarHistoricoPagamentos(motorista.id);
-    await reply(MSG.situacao({
-      nome: motorista.nome,
-      placa: motorista.placa,
-      modelo: motorista.veiculo_modelo || '',
-      plano: motorista.tipo_plano,
-      proximo_vencimento: motorista.proximo_vencimento,
-      status: motorista.locacao_status,
-      historico,
-    }));
+    await reply(
+      MSG.situacao({
+        nome: motorista.nome,
+        placa: motorista.placa,
+        modelo: motorista.veiculo_modelo || '',
+        plano: motorista.tipo_plano,
+        proximo_vencimento: motorista.proximo_vencimento,
+        status: motorista.locacao_status,
+        historico,
+      }),
+    );
   } catch {
     await reply('❌ Erro ao buscar sua situação. Tente novamente.');
   }
@@ -174,11 +187,10 @@ async function handleSuporte(jid, motorista, reply, sock) {
   await reply(MSG.redirecionandoSuporte());
 
   // Avisa dono que motorista entrou em suporte
-  const owner = `${process.env.OWNER_NUMBER}@s.whatsapp.net`;
+  const owner = `${OWNER_NUMBER}@s.whatsapp.net`;
   await sock.sendMessage(owner, {
     text: `👨‍💼 *Solicitação de Suporte*\n\n${motorista.nome} (${motorista.whatsapp}) solicitou atendimento humano.\n\nAs próximas mensagens dele serão encaminhadas aqui.`,
   });
 }
 
 module.exports = { handleMessage };
-      

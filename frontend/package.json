@@ -1,11 +1,12 @@
 {
-  "name": "WardizittoFleets-frontend",
+  "name": "@uber99/frontend",
   "version": "1.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "axios": "^1.5.0",
@@ -17,7 +18,6 @@
     "recharts": "^2.9.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.17",
     "@vitejs/plugin-react": "^4.1.0",
     "autoprefixer": "^10.4.16",
     "postcss": "^8.4.31",

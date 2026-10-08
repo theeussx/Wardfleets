@@ -17,8 +17,14 @@ const PagamentoModel = {
     const params = [];
     const conditions = [];
 
-    if (filters.status) { conditions.push('p.status = ?'); params.push(filters.status); }
-    if (filters.id_locacao) { conditions.push('p.id_locacao = ?'); params.push(filters.id_locacao); }
+    if (filters.status) {
+      conditions.push('p.status = ?');
+      params.push(filters.status);
+    }
+    if (filters.id_locacao) {
+      conditions.push('p.id_locacao = ?');
+      params.push(filters.id_locacao);
+    }
     if (conditions.length) query += ' WHERE ' + conditions.join(' AND ');
     query += ' ORDER BY p.data_criacao DESC';
 
@@ -27,18 +33,16 @@ const PagamentoModel = {
   },
 
   async findByMpPaymentId(mp_payment_id) {
-    const [rows] = await db.query(
-      'SELECT * FROM pagamentos WHERE mp_payment_id = ?',
-      [mp_payment_id]
-    );
+    const [rows] = await db.query('SELECT * FROM pagamentos WHERE mp_payment_id = ?', [
+      mp_payment_id,
+    ]);
     return rows[0] || null;
   },
 
   async findByMpPreferenceId(mp_preference_id) {
-    const [rows] = await db.query(
-      'SELECT * FROM pagamentos WHERE mp_preference_id = ?',
-      [mp_preference_id]
-    );
+    const [rows] = await db.query('SELECT * FROM pagamentos WHERE mp_preference_id = ?', [
+      mp_preference_id,
+    ]);
     return rows[0] || null;
   },
 
@@ -47,7 +51,7 @@ const PagamentoModel = {
     const [result] = await db.query(
       `INSERT INTO pagamentos (id_locacao, mp_preference_id, valor, status)
        VALUES (?, ?, ?, 'pendente')`,
-      [id_locacao, mp_preference_id, valor]
+      [id_locacao, mp_preference_id, valor],
     );
     const [rows] = await db.query('SELECT * FROM pagamentos WHERE id = ?', [result.insertId]);
     return rows[0];
@@ -55,10 +59,7 @@ const PagamentoModel = {
 
   async aprovar(id, { mp_payment_id, metodo_pagamento }) {
     // Verifica o status atual do pagamento antes de aprovar
-    const [currentPayment] = await db.query(
-      'SELECT status FROM pagamentos WHERE id = ?',
-      [id]
-    );
+    const [currentPayment] = await db.query('SELECT status FROM pagamentos WHERE id = ?', [id]);
 
     if (currentPayment[0] && currentPayment[0].status === 'aprovado') {
       console.log(`⚠️ Pagamento ${id} já está aprovado. Ignorando re-aprovação.`);
@@ -69,7 +70,12 @@ const PagamentoModel = {
       `UPDATE pagamentos
        SET status = 'aprovado', mp_payment_id = ?, metodo_pagamento = ?, data_pagamento = ?
        WHERE id = ?`,
-      [mp_payment_id || 'manual_demo', metodo_pagamento || 'pix_demo', dayjs().format('YYYY-MM-DD HH:mm:ss'), id]
+      [
+        mp_payment_id || 'manual_demo',
+        metodo_pagamento || 'pix_demo',
+        dayjs().format('YYYY-MM-DD HH:mm:ss'),
+        id,
+      ],
     );
   },
 
@@ -84,7 +90,8 @@ const PagamentoModel = {
   async getResumoFinanceiro() {
     const inicioMes = dayjs().startOf('month').format('YYYY-MM-DD 00:00:00');
     const fimMes = dayjs().endOf('month').format('YYYY-MM-DD 23:59:59');
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT
         SUM(CASE WHEN p.status = 'aprovado' THEN p.valor ELSE 0 END) as total_recebido,
         SUM(CASE WHEN p.status = 'pendente' THEN p.valor ELSE 0 END) as total_pendente,
@@ -92,7 +99,9 @@ const PagamentoModel = {
         COUNT(CASE WHEN p.status = 'pendente' THEN 1 END) as qtd_pendentes
       FROM pagamentos p
       WHERE p.data_criacao >= ? AND p.data_criacao <= ?
-    `, [inicioMes, fimMes]);
+    `,
+      [inicioMes, fimMes],
+    );
     const r = rows[0] || {};
     return {
       total_recebido: parseFloat(r.total_recebido || 0),
@@ -118,4 +127,3 @@ const PagamentoModel = {
 };
 
 module.exports = PagamentoModel;
-

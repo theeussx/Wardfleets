@@ -1,21 +1,33 @@
 import { Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Car, Users, CreditCard, Wrench, FileText, Zap, LogOut, Menu, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import Dashboard from './pages/Dashboard';
-import Veiculos from './pages/Veiculos';
-import Motoristas from './pages/Motoristas';
-import Pagamentos from './pages/Pagamentos';
-import Manutencoes from './pages/Manutencoes';
-import Locacoes from './pages/Locacoes';
-import Login from './pages/Login';
+import {
+  LayoutDashboard,
+  Car,
+  Users,
+  CreditCard,
+  Wrench,
+  FileText,
+  Zap,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Veiculos = lazy(() => import('./pages/Veiculos'));
+const Motoristas = lazy(() => import('./pages/Motoristas'));
+const Pagamentos = lazy(() => import('./pages/Pagamentos'));
+const Manutencoes = lazy(() => import('./pages/Manutencoes'));
+const Locacoes = lazy(() => import('./pages/Locacoes'));
+const Login = lazy(() => import('./pages/Login'));
 
 const NAV = [
-  { to: '/',            icon: LayoutDashboard, label: 'Dashboard'   },
-  { to: '/veiculos',    icon: Car,             label: 'Veículos'    },
-  { to: '/motoristas',  icon: Users,           label: 'Motoristas'  },
-  { to: '/locacoes',    icon: FileText,        label: 'Locações'    },
-  { to: '/pagamentos',  icon: CreditCard,      label: 'Pagamentos'  },
-  { to: '/manutencoes', icon: Wrench,          label: 'Manutenções' },
+  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/veiculos', icon: Car, label: 'Veículos' },
+  { to: '/motoristas', icon: Users, label: 'Motoristas' },
+  { to: '/locacoes', icon: FileText, label: 'Locações' },
+  { to: '/pagamentos', icon: CreditCard, label: 'Pagamentos' },
+  { to: '/manutencoes', icon: Wrench, label: 'Manutenções' },
 ];
 
 const C = {
@@ -27,14 +39,55 @@ const C = {
   green: '#22c55e',
 };
 
+function PageLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '100vh',
+        background: C.bg,
+        color: C.text,
+      }}
+    >
+      Carregando página...
+    </div>
+  );
+}
+
 function Logo() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ width: 32, height: 32, borderRadius: 8, background: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 8,
+          background: C.green,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
         <Zap size={16} color="#fff" />
       </div>
       <div>
-        <span style={{ fontFamily: 'Syne,sans-serif', fontSize: 16, fontWeight: 700, color: C.text, display: 'block', lineHeight: 1.1 }}>WardizittoFleets</span>
+        <span
+          style={{
+            fontFamily: 'Syne,sans-serif',
+            fontSize: 16,
+            fontWeight: 700,
+            color: C.text,
+            display: 'block',
+            lineHeight: 1.1,
+          }}
+        >
+          WardizittoFleets
+        </span>
         <span style={{ fontSize: 10, color: '#475569' }}>Gestão de Frotas</span>
       </div>
     </div>
@@ -52,9 +105,13 @@ function ProtectedLayout() {
   }, []);
 
   // Fecha sidebar ao navegar no mobile
-  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
-  const current = NAV.find(n => n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to));
+  const current = NAV.find((n) =>
+    n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to),
+  );
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -63,9 +120,16 @@ function ProtectedLayout() {
   };
 
   const navLinkStyle = (isActive) => ({
-    display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
-    borderRadius: 8, fontSize: 13, fontWeight: 500, textDecoration: 'none',
-    marginBottom: 2, transition: 'all .15s',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    padding: '10px 12px',
+    borderRadius: 8,
+    fontSize: 13,
+    fontWeight: 500,
+    textDecoration: 'none',
+    marginBottom: 2,
+    transition: 'all .15s',
     background: isActive ? 'rgba(34,197,94,.12)' : 'transparent',
     color: isActive ? '#4ade80' : C.muted,
     border: isActive ? '1px solid rgba(34,197,94,.25)' : '1px solid transparent',
@@ -73,38 +137,63 @@ function ProtectedLayout() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: C.bg }}>
-
       {/* ── Overlay mobile ── */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)',
-            zIndex: 40, display: 'none',
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,.6)',
+            zIndex: 40,
+            display: 'none',
           }}
           className="mobile-overlay"
         />
       )}
 
       {/* ── Sidebar desktop + drawer mobile ── */}
-      <aside style={{
-        width: 232, flexShrink: 0, borderRight: `1px solid ${C.border}`,
-        display: 'flex', flexDirection: 'column', background: C.surface,
-        // Mobile: posição fixa com slide
-        position: 'var(--sidebar-pos, relative)',
-        top: 0, left: 0, height: '100%', zIndex: 50,
-        transform: 'var(--sidebar-transform, none)',
-        transition: 'transform .25s ease',
-      }}
+      <aside
+        style={{
+          width: 232,
+          flexShrink: 0,
+          borderRight: `1px solid ${C.border}`,
+          display: 'flex',
+          flexDirection: 'column',
+          background: C.surface,
+          // Mobile: posição fixa com slide
+          position: 'var(--sidebar-pos, relative)',
+          top: 0,
+          left: 0,
+          height: '100%',
+          zIndex: 50,
+          transform: 'var(--sidebar-transform, none)',
+          transition: 'transform .25s ease',
+        }}
         className={`app-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}
       >
-        <div style={{ padding: '20px 24px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div
+          style={{
+            padding: '20px 24px',
+            borderBottom: `1px solid ${C.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
           <Logo />
           {/* Botão fechar só no mobile */}
           <button
             onClick={() => setSidebarOpen(false)}
             className="sidebar-close-btn"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: 4, display: 'none' }}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: C.muted,
+              padding: 4,
+              display: 'none',
+            }}
           >
             <X size={18} />
           </button>
@@ -112,25 +201,54 @@ function ProtectedLayout() {
 
         <nav style={{ flex: 1, padding: '12px 12px', overflowY: 'auto' }}>
           {NAV.map(({ to, icon: Icon, label }) => (
-            <NavLink key={to} to={to} end={to === '/'} style={({ isActive }) => navLinkStyle(isActive)}>
-              <Icon size={16} />{label}
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              style={({ isActive }) => navLinkStyle(isActive)}
+            >
+              <Icon size={16} />
+              {label}
             </NavLink>
           ))}
         </nav>
 
-        <div style={{ padding: '12px 16px', borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, color: C.muted, paddingBottom: 8, borderBottom: `1px solid ${C.border}` }}>
+        <div
+          style={{
+            padding: '12px 16px',
+            borderTop: `1px solid ${C.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 11,
+              color: C.muted,
+              paddingBottom: 8,
+              borderBottom: `1px solid ${C.border}`,
+            }}
+          >
             <p style={{ margin: '0 0 4px 0', color: '#64748b' }}>Conectado como:</p>
             <p style={{ margin: 0, fontWeight: 600 }}>{user?.username || 'Admin'}</p>
           </div>
           <button
             onClick={handleLogout}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              padding: '8px 12px', fontSize: 12, fontWeight: 500,
-              background: 'rgba(239,68,68,.1)', color: '#fca5a5',
-              border: '1px solid rgba(239,68,68,.3)', borderRadius: 6,
-              cursor: 'pointer', transition: 'all .15s',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: '8px 12px',
+              fontSize: 12,
+              fontWeight: 500,
+              background: 'rgba(239,68,68,.1)',
+              color: '#fca5a5',
+              border: '1px solid rgba(239,68,68,.3)',
+              borderRadius: 6,
+              cursor: 'pointer',
+              transition: 'all .15s',
             }}
           >
             <LogOut size={14} /> Sair
@@ -139,30 +257,78 @@ function ProtectedLayout() {
       </aside>
 
       {/* ── Conteúdo principal ── */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-
+      <main
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          minWidth: 0,
+        }}
+      >
         {/* Header */}
-        <header style={{
-          height: 52, borderBottom: `1px solid ${C.border}`,
-          background: 'rgba(15,23,42,.9)', display: 'flex', alignItems: 'center',
-          padding: '0 16px', gap: 10, flexShrink: 0,
-        }}>
+        <header
+          style={{
+            height: 52,
+            borderBottom: `1px solid ${C.border}`,
+            background: 'rgba(15,23,42,.9)',
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 16px',
+            gap: 10,
+            flexShrink: 0,
+          }}
+        >
           {/* Botão hambúrguer — só aparece no mobile via CSS */}
           <button
             onClick={() => setSidebarOpen(true)}
             className="hamburger-btn"
             style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: C.muted, padding: 4, display: 'none', flexShrink: 0,
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: C.muted,
+              padding: 4,
+              display: 'none',
+              flexShrink: 0,
             }}
           >
             <Menu size={20} />
           </button>
-          <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-prefix">WardizittoFleets</span>
-          <span style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }} className="breadcrumb-sep">›</span>
+          <span
+            style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }}
+            className="breadcrumb-prefix"
+          >
+            WardizittoFleets
+          </span>
+          <span
+            style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }}
+            className="breadcrumb-sep"
+          >
+            ›
+          </span>
           <span style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{current?.label}</span>
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(34,197,94,.1)', border: '1px solid rgba(34,197,94,.25)', padding: '4px 10px', borderRadius: 9999 }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
+          <div
+            style={{
+              marginLeft: 'auto',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              background: 'rgba(34,197,94,.1)',
+              border: '1px solid rgba(34,197,94,.25)',
+              padding: '4px 10px',
+              borderRadius: 9999,
+            }}
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                background: '#22c55e',
+                display: 'inline-block',
+              }}
+            />
             <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 600 }}>Sistema Online</span>
           </div>
         </header>
@@ -170,27 +336,41 @@ function ProtectedLayout() {
         {/* Área de conteúdo — padding-bottom no mobile para o bottom nav */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 24 }} className="main-content">
           <Routes>
-            <Route path="/"              element={<Dashboard />} />
-            <Route path="/veiculos/*"    element={<Veiculos />} />
-            <Route path="/motoristas/*"  element={<Motoristas />} />
-            <Route path="/locacoes/*"    element={<Locacoes />} />
-            <Route path="/pagamentos/*"  element={<Pagamentos />} />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/veiculos/*" element={<Veiculos />} />
+            <Route path="/motoristas/*" element={<Motoristas />} />
+            <Route path="/locacoes/*" element={<Locacoes />} />
+            <Route path="/pagamentos/*" element={<Pagamentos />} />
             <Route path="/manutencoes/*" element={<Manutencoes />} />
           </Routes>
         </div>
 
         {/* ── Bottom Nav mobile ── */}
-        <nav className="bottom-nav" style={{
-          display: 'none', borderTop: `1px solid ${C.border}`,
-          background: C.surface, padding: '6px 0 2px',
-        }}>
+        <nav
+          className="bottom-nav"
+          style={{
+            display: 'none',
+            borderTop: `1px solid ${C.border}`,
+            background: C.surface,
+            padding: '6px 0 2px',
+          }}
+        >
           {NAV.map(({ to, icon: Icon, label }) => (
-            <NavLink key={to} to={to} end={to === '/'}
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
               style={({ isActive }) => ({
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                gap: 3, padding: '6px 4px', flex: 1, textDecoration: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 3,
+                padding: '6px 4px',
+                flex: 1,
+                textDecoration: 'none',
                 color: isActive ? '#4ade80' : '#475569',
-                fontSize: 9, fontWeight: isActive ? 600 : 400,
+                fontSize: 9,
+                fontWeight: isActive ? 600 : 400,
                 transition: 'color .15s',
               })}
             >
@@ -262,19 +442,17 @@ export default function App() {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: C.bg, color: '#fff' }}>
-        Carregando...
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
 
   return (
-    <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login />} />
-      <Route path="/*" element={isAuthenticated ? <ProtectedLayout /> : <Navigate to="/login" />} />
-    </Routes>
+    <Suspense fallback={<PageLoading />}>
+      <Routes>
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login />} />
+        <Route
+          path="/*"
+          element={isAuthenticated ? <ProtectedLayout /> : <Navigate to="/login" />}
+        />
+      </Routes>
+    </Suspense>
   );
 }
-

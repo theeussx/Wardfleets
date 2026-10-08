@@ -13,14 +13,23 @@ const DashboardController = {
           PagamentoModel.getResumoFinanceiro(),
           ManutencaoModel.getCustoTotalMes(),
           // Locações vencidas (inadimplentes)
-          db.query(`
+          db
+            .query(
+              `
             SELECT COUNT(*) as total FROM locacoes
             WHERE status = 'ativo' AND proximo_vencimento < ?
-          `, [dayjs().format('YYYY-MM-DD')]).then(([r]) => r[0].total),
+          `,
+              [dayjs().format('YYYY-MM-DD')],
+            )
+            .then(([r]) => r[0].total),
           // Manutenções abertas
-          db.query(`
+          db
+            .query(
+              `
             SELECT COUNT(*) as total FROM manutencoes WHERE status != 'concluido'
-          `).then(([r]) => r[0].total),
+          `,
+            )
+            .then(([r]) => r[0].total),
         ]);
 
       const faturamento_bruto = parseFloat(financeiro.total_recebido || 0);

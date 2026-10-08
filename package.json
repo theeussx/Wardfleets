@@ -1,19 +1,46 @@
 {
-  "name": "uber99-root",
+  "name": "uber99-fleet",
   "version": "1.0.0",
   "description": "Sistema de Gestão de Frotas — Uber/99",
   "private": true,
+  "workspaces": [
+    "backend",
+    "frontend",
+    "bot"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
   "scripts": {
-    "postinstall": "cd backend && npm install && cd ../frontend && npm install && cd ../bot && npm install",
-    "dev": "concurrently --kill-others-on-fail --names BACKEND,FRONTEND,BOT --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:bot\"",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "dev:bot": "cd bot && npm run dev",
-    "db:create": "cd backend && npm run db:migrate",
-    "db:migrate": "cd backend && npm run db:migrate",
-    "start:backend": "node backend/src/index.js"
+    "dev": "concurrently --kill-others-on-fail --names API,WEB,BOT --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:bot\"",
+    "dev:backend": "npm run dev --workspace=@uber99/backend",
+    "dev:frontend": "npm run dev --workspace=@uber99/frontend",
+    "dev:bot": "npm run dev --workspace=@uber99/bot",
+    "build": "npm run build --workspace=@uber99/frontend",
+    "preview": "npm run preview --workspace=@uber99/frontend",
+    "start": "npm run start:backend",
+    "start:backend": "npm run start --workspace=@uber99/backend",
+    "start:bot": "npm run start --workspace=@uber99/bot",
+    "db:create": "npm run db:create --workspace=@uber99/backend",
+    "db:migrate": "npm run db:migrate --workspace=@uber99/backend",
+    "lint": "eslint . --ext .js,.jsx,.cjs",
+    "lint:fix": "npm run lint -- --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces --if-present",
+    "test:backend": "npm run test --workspace=@uber99/backend",
+    "test:bot": "npm run test --workspace=@uber99/bot",
+    "check": "npm run lint && npm run format:check && npm test && npm run build"
+  },
+  "overrides": {
+    "shell-quote": "1.11.0"
   },
   "devDependencies": {
-    "concurrently": "^9.2.4"
+    "concurrently": "^9.2.4",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "prettier": "^3.5.3"
   }
 }

@@ -6,7 +6,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-package-lock.json
+# Use a single root lockfile for the npm workspaces.
+**/package-lock.json
+!/package-lock.json
 
 # =========================
 # Variáveis de ambiente (IMPORTANTE)

@@ -17,7 +17,7 @@ export default function Login() {
 
     try {
       const response = await api.login(username, password);
-      
+
       // Armazena o token e dados do usuário no localStorage
       localStorage.setItem('token', response.token);
       localStorage.setItem('user', JSON.stringify(response.user));
@@ -36,37 +36,45 @@ export default function Login() {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      fontFamily: 'Syne, sans-serif',
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: 400,
-        padding: 40,
-        background: '#0f172a',
-        borderRadius: 16,
-        boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-      }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        fontFamily: 'Syne, sans-serif',
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 400,
+          padding: 40,
+          background: '#0f172a',
+          borderRadius: 16,
+          boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+        }}
+      >
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{
-            fontSize: 32,
-            fontWeight: 700,
-            color: '#fff',
-            marginBottom: 8,
-          }}>
-             WardizittoFleets
+          <div
+            style={{
+              fontSize: 32,
+              fontWeight: 700,
+              color: '#fff',
+              marginBottom: 8,
+            }}
+          >
+            WardizittoFleets
           </div>
-          <p style={{
-            fontSize: 14,
-            color: '#94a3b8',
-            margin: 0,
-          }}>
+          <p
+            style={{
+              fontSize: 14,
+              color: '#94a3b8',
+              margin: 0,
+            }}
+          >
             Sistema de Gestão de Frotas
           </p>
         </div>
@@ -75,17 +83,19 @@ export default function Login() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Error Alert */}
           {error && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: 12,
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: 8,
-              color: '#fca5a5',
-              fontSize: 13,
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: 12,
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                borderRadius: 8,
+                color: '#fca5a5',
+                fontSize: 13,
+              }}
+            >
               <AlertCircle size={18} />
               {error}
             </div>
@@ -93,13 +103,15 @@ export default function Login() {
 
           {/* Username */}
           <div>
-            <label style={{
-              display: 'block',
-              fontSize: 13,
-              fontWeight: 600,
-              color: '#cbd5e1',
-              marginBottom: 8,
-            }}>
+            <label
+              style={{
+                display: 'block',
+                fontSize: 13,
+                fontWeight: 600,
+                color: '#cbd5e1',
+                marginBottom: 8,
+              }}
+            >
               Usuário
             </label>
             <input
@@ -118,20 +130,22 @@ export default function Login() {
                 boxSizing: 'border-box',
                 transition: 'border-color 0.2s',
               }}
-              onFocus={(e) => e.target.style.borderColor = '#667eea'}
-              onBlur={(e) => e.target.style.borderColor = '#334155'}
+              onFocus={(e) => (e.target.style.borderColor = '#667eea')}
+              onBlur={(e) => (e.target.style.borderColor = '#334155')}
             />
           </div>
 
           {/* Password */}
           <div>
-            <label style={{
-              display: 'block',
-              fontSize: 13,
-              fontWeight: 600,
-              color: '#cbd5e1',
-              marginBottom: 8,
-            }}>
+            <label
+              style={{
+                display: 'block',
+                fontSize: 13,
+                fontWeight: 600,
+                color: '#cbd5e1',
+                marginBottom: 8,
+              }}
+            >
               Senha
             </label>
             <input
@@ -150,8 +164,8 @@ export default function Login() {
                 boxSizing: 'border-box',
                 transition: 'border-color 0.2s',
               }}
-              onFocus={(e) => e.target.style.borderColor = '#667eea'}
-              onBlur={(e) => e.target.style.borderColor = '#334155'}
+              onFocus={(e) => (e.target.style.borderColor = '#667eea')}
+              onBlur={(e) => (e.target.style.borderColor = '#334155')}
             />
           </div>
 
@@ -182,16 +196,16 @@ export default function Login() {
         </form>
 
         {/* Footer */}
-        <div style={{
-          marginTop: 24,
-          paddingTop: 24,
-          borderTop: '1px solid #334155',
-          fontSize: 12,
-          color: '#64748b',
-          textAlign: 'center',
-        }}>
-
-        </div>
+        <div
+          style={{
+            marginTop: 24,
+            paddingTop: 24,
+            borderTop: '1px solid #334155',
+            fontSize: 12,
+            color: '#64748b',
+            textAlign: 'center',
+          }}
+        ></div>
       </div>
     </div>
   );

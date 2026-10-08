@@ -69,7 +69,9 @@ async function conectar(onMessage) {
       if (deveReconectar) {
         setTimeout(() => conectar(onMessage), 5000);
       } else {
-        console.log('⚠️  Sessão encerrada. Delete a pasta auth_info e reinicie para gerar novo QR Code.');
+        console.log(
+          '⚠️  Sessão encerrada. Delete a pasta auth_info e reinicie para gerar novo QR Code.',
+        );
       }
     }
   });
@@ -84,7 +86,13 @@ async function conectar(onMessage) {
       if (msg.key.fromMe) continue; // Ignora msgs enviadas pelo próprio bot
       if (!msg.message) continue;
       const remote = msg.key.remoteJid || '';
-      if (remote === 'status@broadcast' || remote.endsWith('@g.us') || remote.endsWith('@newsletter') || remote.endsWith('@broadcast')) continue;
+      if (
+        remote === 'status@broadcast' ||
+        remote.endsWith('@g.us') ||
+        remote.endsWith('@newsletter') ||
+        remote.endsWith('@broadcast')
+      )
+        continue;
       try {
         await onMessage(sock, msg);
       } catch (err) {

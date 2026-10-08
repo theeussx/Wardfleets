@@ -28,7 +28,8 @@ const LocacaoModel = {
   },
 
   async findById(id) {
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT l.*,
         m.nome as motorista_nome,
         m.whatsapp as motorista_whatsapp,
@@ -38,16 +39,19 @@ const LocacaoModel = {
       JOIN motoristas m ON m.id = l.id_motorista
       JOIN veiculos v ON v.id = l.id_veiculo
       WHERE l.id = ?
-    `, [id]);
+    `,
+      [id],
+    );
     return rows[0] || null;
   },
 
   async create(data) {
     const { id_motorista, id_veiculo, tipo_plano, data_inicio } = data;
     const inicio = dayjs(data_inicio);
-    const proximo_vencimento = tipo_plano === 'semanal'
-      ? inicio.add(7, 'day').format('YYYY-MM-DD')
-      : inicio.add(1, 'month').format('YYYY-MM-DD');
+    const proximo_vencimento =
+      tipo_plano === 'semanal'
+        ? inicio.add(7, 'day').format('YYYY-MM-DD')
+        : inicio.add(1, 'month').format('YYYY-MM-DD');
 
     const conn = await db.getConnection();
     await conn.beginTransaction();
@@ -55,9 +59,14 @@ const LocacaoModel = {
       // Validação: veículo deve estar disponível e motorista sem locação ativa
       const [veic] = await conn.query('SELECT status FROM veiculos WHERE id = ?', [id_veiculo]);
       if (!veic || !veic[0] || veic[0].status !== 'disponivel') {
-        throw new Error(`Este veículo não está disponível para locação (status atual: ${veic?.[0]?.status || 'desconhecido'}).`);
+        throw new Error(
+          `Este veículo não está disponível para locação (status atual: ${veic?.[0]?.status || 'desconhecido'}).`,
+        );
       }
-      const [motAtivo] = await conn.query("SELECT id FROM locacoes WHERE id_motorista = ? AND status = 'ativo'", [id_motorista]);
+      const [motAtivo] = await conn.query(
+        "SELECT id FROM locacoes WHERE id_motorista = ? AND status = 'ativo'",
+        [id_motorista],
+      );
       if (motAtivo && motAtivo.length > 0) {
         throw new Error(`Este motorista já possui uma locação ativa (#id ${motAtivo[0].id}).`);
       }
@@ -66,7 +75,7 @@ const LocacaoModel = {
       const [result] = await conn.query(
         `INSERT INTO locacoes (id_motorista, id_veiculo, tipo_plano, data_inicio, proximo_vencimento)
          VALUES (?, ?, ?, ?, ?)`,
-        [id_motorista, id_veiculo, tipo_plano, data_inicio, proximo_vencimento]
+        [id_motorista, id_veiculo, tipo_plano, data_inicio, proximo_vencimento],
       );
       // Atualiza status do veículo
       await conn.query("UPDATE veiculos SET status = 'alugado' WHERE id = ?", [id_veiculo]);
@@ -88,7 +97,9 @@ const LocacaoModel = {
     await conn.beginTransaction();
     try {
       await conn.query("UPDATE locacoes SET status = 'finalizado' WHERE id = ?", [id]);
-      await conn.query("UPDATE veiculos SET status = 'disponivel' WHERE id = ?", [locacao.id_veiculo]);
+      await conn.query("UPDATE veiculos SET status = 'disponivel' WHERE id = ?", [
+        locacao.id_veiculo,
+      ]);
       await conn.commit();
       conn.release();
       return true;
@@ -110,7 +121,8 @@ const LocacaoModel = {
   // Busca locações vencendo em X dias (para lembretes)
   async findVencendoEm(dias) {
     const data = dayjs().add(dias, 'day').format('YYYY-MM-DD');
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT l.*,
         m.nome as motorista_nome,
         m.whatsapp as motorista_whatsapp,
@@ -119,14 +131,17 @@ const LocacaoModel = {
       JOIN motoristas m ON m.id = l.id_motorista
       JOIN veiculos v ON v.id = l.id_veiculo
       WHERE l.status = 'ativo' AND l.proximo_vencimento = ?
-    `, [data]);
+    `,
+      [data],
+    );
     return rows;
   },
 
   // Busca inadimplentes (vencidos há mais de X dias)
   async findInadimplentes(diasAtraso = 1) {
     const data = dayjs().subtract(diasAtraso, 'day').format('YYYY-MM-DD');
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT l.*,
         m.nome as motorista_nome,
         m.whatsapp as motorista_whatsapp,
@@ -135,7 +150,9 @@ const LocacaoModel = {
       JOIN motoristas m ON m.id = l.id_motorista
       JOIN veiculos v ON v.id = l.id_veiculo
       WHERE l.status = 'ativo' AND l.proximo_vencimento < ?
-    `, [data]);
+    `,
+      [data],
+    );
     return rows;
   },
 };

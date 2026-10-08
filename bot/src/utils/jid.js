@@ -1,8 +1,4 @@
-const {
-  ehJidIgnorado,
-  extrairDigitosTelefone,
-  identificarRemetente,
-} = require('./telefone');
+const { ehJidIgnorado, extrairDigitosTelefone, identificarRemetente } = require('./telefone');
 
 module.exports = {
   deveIgnorarJid: ehJidIgnorado,

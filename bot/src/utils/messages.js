@@ -3,7 +3,8 @@ const dayjs = require('dayjs');
 const fmt = {
   data: (d) => dayjs(d).format('DD/MM/YYYY'),
   valor: (v) => 'R$ ' + parseFloat(v).toFixed(2).replace('.', ','),
-  metodo: (m) => ({ pix: 'Pix', credit_card: 'Cartao de Credito', account_money: 'Saldo MP' }[m] || m),
+  metodo: (m) =>
+    ({ pix: 'Pix', credit_card: 'Cartao de Credito', account_money: 'Saldo MP' })[m] || m,
 };
 
 module.exports = {
@@ -21,7 +22,7 @@ module.exports = {
   semCadastro: (telefone) =>
     `Numero nao cadastrado no sistema.\n` +
     (telefone ? `WhatsApp identificado: *${telefone}*\n` : '') +
-    `Cadastre este numero no painel (com DDD) ou fale com o suporte.`
+    `Cadastre este numero no painel (com DDD) ou fale com o suporte.`,
 
   aguardandoDescricao: (placa) =>
     `Abertura de chamado - Veiculo *${placa}*\n\n` +
@@ -44,20 +45,27 @@ module.exports = {
     `_Link valido por 3 dias._`,
 
   semLocacao: () =>
-    `Voce nao possui locacao ativa no momento.\n` +
-    `Entre em contato com o suporte.`,
+    `Voce nao possui locacao ativa no momento.\n` + `Entre em contato com o suporte.`,
 
   situacao: (motorista, locacao, historico) => {
     const dias = dayjs(locacao.proximo_vencimento).diff(dayjs(), 'day');
-    const statusTxt = dias < 0
-      ? `VENCIDO ha ${Math.abs(dias)} dia(s)`
-      : dias === 0 ? 'VENCE HOJE' : `Vence em ${dias} dia(s)`;
+    const statusTxt =
+      dias < 0
+        ? `VENCIDO ha ${Math.abs(dias)} dia(s)`
+        : dias === 0
+          ? 'VENCE HOJE'
+          : `Vence em ${dias} dia(s)`;
 
-    const hist = historico.slice(0, 3).map(p =>
-      `  ${fmt.data(p.data_pagamento || p.data_criacao)} - ${fmt.valor(p.valor)} - ${
-        p.status === 'aprovado' ? 'Pago' : p.status === 'pendente' ? 'Pendente' : 'Rejeitado'
-      }`
-    ).join('\n') || '  Nenhum pagamento.';
+    const hist =
+      historico
+        .slice(0, 3)
+        .map(
+          (p) =>
+            `  ${fmt.data(p.data_pagamento || p.data_criacao)} - ${fmt.valor(p.valor)} - ${
+              p.status === 'aprovado' ? 'Pago' : p.status === 'pendente' ? 'Pendente' : 'Rejeitado'
+            }`,
+        )
+        .join('\n') || '  Nenhum pagamento.';
 
     return (
       `Situacao: *${motorista.nome}*\n\n` +
@@ -91,8 +99,7 @@ module.exports = {
     `Digite 1 para gerar o link de pagamento.`,
 
   suporte: (owner) =>
-    `Falar com Suporte\n\nhttps://wa.me/${owner}\n\n` +
-    `_Atendimento: seg-sab, 8h-18h._`,
+    `Falar com Suporte\n\nhttps://wa.me/${owner}\n\n` + `_Atendimento: seg-sab, 8h-18h._`,
 
   erroPadrao: () => `Ocorreu um erro. Tente novamente ou contate o suporte.`,
 };

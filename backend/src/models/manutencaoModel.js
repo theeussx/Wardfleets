@@ -9,7 +9,6 @@ const dayjs = require('dayjs');
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ManutencaoModel = {
-
   async findAll(filters = {}) {
     let query = `
       SELECT 
@@ -54,7 +53,8 @@ const ManutencaoModel = {
   },
 
   async findById(id) {
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT 
         mn.*,
         v.placa, v.marca, v.modelo,
@@ -71,7 +71,9 @@ const ManutencaoModel = {
       )
       LEFT JOIN motoristas m ON m.id = l.id_motorista
       WHERE mn.id = ?
-    `, [id]);
+    `,
+      [id],
+    );
 
     return rows[0] || null;
   },
@@ -83,10 +85,9 @@ const ManutencaoModel = {
     await conn.beginTransaction();
 
     try {
-      const [[veiculo]] = await conn.query(
-        'SELECT status FROM veiculos WHERE id = ? FOR UPDATE',
-        [id_veiculo]
-      );
+      const [[veiculo]] = await conn.query('SELECT status FROM veiculos WHERE id = ? FOR UPDATE', [
+        id_veiculo,
+      ]);
 
       if (!veiculo) throw new Error('Veículo não encontrado');
       if (veiculo.status === 'manutencao') throw new Error('Veículo já está em manutenção');
@@ -97,17 +98,13 @@ const ManutencaoModel = {
         `INSERT INTO manutencoes 
           (id_veiculo, descricao_problema, custo_estimado, status) 
          VALUES (?, ?, ?, 'pendente')`,
-        [id_veiculo, descricao_problema, custo_estimado || null]
+        [id_veiculo, descricao_problema, custo_estimado || null],
       );
 
-      await conn.query(
-        "UPDATE veiculos SET status = 'manutencao' WHERE id = ?",
-        [id_veiculo]
-      );
+      await conn.query("UPDATE veiculos SET status = 'manutencao' WHERE id = ?", [id_veiculo]);
 
       await conn.commit();
       return this.findById(result.insertId);
-
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -145,15 +142,13 @@ const ManutencaoModel = {
       await conn.query(query, params);
 
       if (status === 'concluido') {
-        await conn.query(
-          "UPDATE veiculos SET status = 'disponivel' WHERE id = ?",
-          [manut.id_veiculo]
-        );
+        await conn.query("UPDATE veiculos SET status = 'disponivel' WHERE id = ?", [
+          manut.id_veiculo,
+        ]);
       }
 
       await conn.commit();
       return this.findById(id);
-
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -165,16 +160,18 @@ const ManutencaoModel = {
   async getCustoTotalMes() {
     const inicioMes = dayjs().startOf('month').format('YYYY-MM-DD 00:00:00');
     const fimMes = dayjs().endOf('month').format('YYYY-MM-DD 23:59:59');
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT SUM(custo_estimado) as total_custo
       FROM manutencoes
       WHERE status = 'concluido'
         AND data_conclusao >= ?
         AND data_conclusao <= ?
-    `, [inicioMes, fimMes]);
+    `,
+      [inicioMes, fimMes],
+    );
     return rows[0].total_custo || 0;
   },
 };
 
 module.exports = ManutencaoModel;
-

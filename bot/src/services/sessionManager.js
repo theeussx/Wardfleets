@@ -8,18 +8,18 @@ const sessions = new Map();
 
 // Estados possíveis do fluxo
 const ESTADOS = {
-  MENU_PRINCIPAL:    'menu_principal',
-  AGUARD_PROBLEMA:   'aguardando_descricao_problema',
-  AGUARD_FOTO:       'aguardando_foto_problema',
-  SUPORTE:           'suporte_humano',
+  MENU_PRINCIPAL: 'menu_principal',
+  AGUARD_PROBLEMA: 'aguardando_descricao_problema',
+  AGUARD_FOTO: 'aguardando_foto_problema',
+  SUPORTE: 'suporte_humano',
 };
 
 function getSession(jid) {
   if (!sessions.has(jid)) {
     sessions.set(jid, {
       estado: ESTADOS.MENU_PRINCIPAL,
-      motorista: null,    // dados do motorista identificado
-      dadosTemp: {},      // dados temporários do fluxo em curso
+      motorista: null, // dados do motorista identificado
+      dadosTemp: {}, // dados temporários do fluxo em curso
       ultimaAtividade: Date.now(),
     });
   }
@@ -48,14 +48,17 @@ function resetSession(jid) {
 }
 
 // Limpa sessões inativas há mais de 30 minutos
-setInterval(() => {
-  const TIMEOUT = 30 * 60 * 1000;
-  const agora = Date.now();
-  for (const [jid, session] of sessions.entries()) {
-    if (agora - session.ultimaAtividade > TIMEOUT) {
-      sessions.delete(jid);
+setInterval(
+  () => {
+    const TIMEOUT = 30 * 60 * 1000;
+    const agora = Date.now();
+    for (const [jid, session] of sessions.entries()) {
+      if (agora - session.ultimaAtividade > TIMEOUT) {
+        sessions.delete(jid);
+      }
     }
-  }
-}, 10 * 60 * 1000);
+  },
+  10 * 60 * 1000,
+);
 
 module.exports = { getSession, setEstado, setMotorista, resetSession, ESTADOS };

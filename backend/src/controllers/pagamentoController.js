@@ -27,23 +27,31 @@ const PagamentoController = {
         return res.status(400).json({ error: 'Locação finalizada.' });
       }
 
-      const valor = locacao.tipo_plano === 'semanal'
-        ? parseFloat(locacao.valor_semanal)
-        : parseFloat(locacao.valor_mensal);
+      const valor =
+        locacao.tipo_plano === 'semanal'
+          ? parseFloat(locacao.valor_semanal)
+          : parseFloat(locacao.valor_mensal);
 
       const titulo = `${locacao.tipo_plano === 'semanal' ? 'Aluguel Semanal' : 'Aluguel Mensal'} - ${locacao.marca} ${locacao.modelo} (${locacao.placa})`;
 
-      let prefId, checkoutUrl, pixUrl = null;
+      let prefId,
+        checkoutUrl,
+        pixUrl = null;
 
-      if (process.env.MP_ACCESS_TOKEN && process.env.MP_ACCESS_TOKEN !== 'seu_token_de_acesso_do_mercado_pago') {
+      if (
+        process.env.MP_ACCESS_TOKEN &&
+        process.env.MP_ACCESS_TOKEN !== 'seu_token_de_acesso_do_mercado_pago'
+      ) {
         const prefResponse = await preference.create({
           body: {
-            items: [{
-              title: titulo,
-              quantity: 1,
-              currency_id: 'BRL',
-              unit_price: valor,
-            }],
+            items: [
+              {
+                title: titulo,
+                quantity: 1,
+                currency_id: 'BRL',
+                unit_price: valor,
+              },
+            ],
             payer: {
               name: locacao.motorista_nome,
             },
@@ -79,7 +87,9 @@ const PagamentoController = {
         preference_id: prefId,
         checkout_url: checkoutUrl,
         pix_url: pixUrl,
-        demo: !process.env.MP_ACCESS_TOKEN || process.env.MP_ACCESS_TOKEN === 'seu_token_de_acesso_do_mercado_pago',
+        demo:
+          !process.env.MP_ACCESS_TOKEN ||
+          process.env.MP_ACCESS_TOKEN === 'seu_token_de_acesso_do_mercado_pago',
       });
     } catch (err) {
       console.error('❌ Erro ao gerar link MP:', err);
@@ -92,7 +102,7 @@ const PagamentoController = {
     try {
       const { id } = req.params;
       const pagamentos = await PagamentoModel.findAll({});
-      const pag = pagamentos.find(p => p.id == id);
+      const pag = pagamentos.find((p) => p.id == id);
       if (!pag) {
         return res.status(404).json({ error: 'Pagamento não encontrado.' });
       }
@@ -108,9 +118,10 @@ const PagamentoController = {
       // Atualiza data de vencimento da locação
       const locacao = await LocacaoModel.findById(pag.id_locacao);
       if (locacao) {
-        const novoVencimento = locacao.tipo_plano === 'semanal'
-          ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
-          : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
+        const novoVencimento =
+          locacao.tipo_plano === 'semanal'
+            ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
+            : dayjs(locacao.proximo_vencimento).add(1, 'month').format('YYYY-MM-DD');
         await LocacaoModel.atualizarVencimento(locacao.id, novoVencimento);
       }
 

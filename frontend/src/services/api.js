@@ -1,8 +1,8 @@
 import axios from 'axios';
-const api = axios.create({ 
-  baseURL: import.meta.env.VITE_API_URL || '/api', 
-  timeout: 15000 
-} );
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || '/api',
+  timeout: 15000,
+});
 
 // Interceptor para adicionar o token JWT em todas as requisições
 api.interceptors.request.use(
@@ -13,7 +13,7 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Interceptor para lidar com erros de autenticação
@@ -29,7 +29,7 @@ api.interceptors.response.use(
       window.location.href = '/login';
     }
     throw new Error(err.response?.data?.error || err.message);
-  }
+  },
 );
 
 export default {
@@ -48,7 +48,8 @@ export default {
   atualizarVeiculo: (id, data) => api.put('/veiculos/' + id, data),
   deletarVeiculo: (id) => api.delete('/veiculos/' + id),
   // FIX: nova função que busca apenas veículos disponíveis para abrir chamado
-  getVeiculosParaManutencao: () => api.get('/veiculos', { params: { excluir_status: 'manutencao' } }),
+  getVeiculosParaManutencao: () =>
+    api.get('/veiculos', { params: { excluir_status: 'manutencao' } }),
 
   // ── Motoristas ────────────────────────────────────────────
   getMotoristas: (search) => api.get('/motoristas', { params: { search } }),
@@ -76,4 +77,3 @@ export default {
   atualizarStatusManutencao: (id, status, custo) =>
     api.patch('/manutencoes/' + id + '/status', { status, custo_estimado: custo }),
 };
-

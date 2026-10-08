@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const bcrypt = require("bcryptjs");
-const { addToBlacklist } = require("../config/tokenBlacklist");
+const bcrypt = require('bcryptjs');
+const { addToBlacklist } = require('../config/tokenBlacklist');
 
 // Para simplificar e permitir que o usuário configure, usaremos variáveis de ambiente
 // Em um sistema real, as credenciais estariam no banco de dados.
@@ -30,23 +30,26 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
   }
 
-  const token = jwt.sign({ id: 1, username: ADMIN_USER }, process.env.JWT_SECRET || 'secret-key-default-uber99', {
-    expiresIn: '7d',
-  });
+  const token = jwt.sign(
+    { id: 1, username: ADMIN_USER },
+    process.env.JWT_SECRET || 'secret-key-default-uber99',
+    {
+      expiresIn: '7d',
+    },
+  );
 
   res.json({
     user: { username: ADMIN_USER },
-    token
+    token,
   });
 });
 
-router.post("/logout", (req, res) => {
-  const token = req.headers.authorization?.split(" ")[1];
+router.post('/logout', (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
   if (token) {
     addToBlacklist(token);
   }
-  res.status(200).json({ message: "Logout realizado com sucesso." });
+  res.status(200).json({ message: 'Logout realizado com sucesso.' });
 });
 
 module.exports = router;
-
