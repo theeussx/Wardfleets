@@ -50,7 +50,6 @@ async function handleMessage(sock, jid, texto, telefone) {
 
   // ── Máquina de estados ────────────────────────────────────
   switch (sessao.step) {
-
     // ── MENU PRINCIPAL ──────────────────────────────────────
     case 'menu': {
       switch (input) {
@@ -65,7 +64,7 @@ async function handleMessage(sock, jid, texto, telefone) {
           break;
         case '4':
           await sock.sendMessage(jid, {
-            text: msg.suporte(process.env.OWNER_WHATSAPP),
+            text: msg.suporte(process.env.OWNER_WHATSAPP || process.env.OWNER_NUMBER),
           });
           break;
         default:

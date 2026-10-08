@@ -15,7 +15,9 @@ function ehJidIgnorado(jid) {
 }
 
 function ehJidTelefone(valor) {
-  return typeof valor === 'string' && (valor.endsWith('@s.whatsapp.net') || valor.endsWith('@c.us'));
+  return (
+    typeof valor === 'string' && (valor.endsWith('@s.whatsapp.net') || valor.endsWith('@c.us'))
+  );
 }
 
 function ehJidLid(valor) {
@@ -42,7 +44,9 @@ function valorMapeamento(mapping, lidJid) {
     () => mapping.getPNForLID?.(`${chave}@lid`),
     () => mapping.lidToPn?.get?.(lidJid),
     () => mapping.lidToPn?.get?.(chave),
-    () => mapping.pnToLid && [...(mapping.pnToLid.entries?.() || [])].find(([, lid]) => String(lid).includes(chave))?.[0],
+    () =>
+      mapping.pnToLid &&
+      [...(mapping.pnToLid.entries?.() || [])].find(([, lid]) => String(lid).includes(chave))?.[0],
   ];
 
   for (const fn of tentativas) {

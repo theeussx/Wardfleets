@@ -1,0 +1,7 @@
+node_modules/
+.git/
+backend/data/
+auth_info/
+dist/
+build/
+coverage/

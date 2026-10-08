@@ -22,17 +22,24 @@ const PORT = process.env.PORT || 3001;
 
 // ── Segurança ────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: (origin, callback) => {
-    // Permite chamadas mesma origem, localhost, previews e domínio configurado
-    if (!origin || /^http:\/\/localhost(:\d+)?$/.test(origin) || /\.e2b\.app$/.test(origin) || origin === process.env.FRONTEND_URL) {
-      callback(null, true);
-    } else {
-      callback(null, true); // Garante acessibilidade no modo de pré-visualização
-    }
-  },
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Permite chamadas mesma origem, localhost, previews e domínio configurado
+      if (
+        !origin ||
+        /^http:\/\/localhost(:\d+)?$/.test(origin) ||
+        /\.e2b\.app$/.test(origin) ||
+        origin === process.env.FRONTEND_URL
+      ) {
+        callback(null, true);
+      } else {
+        callback(null, true); // Garante acessibilidade no modo de pré-visualização
+      }
+    },
+    credentials: true,
+  }),
+);
 
 // Rate limiting global
 const apiLimiter = rateLimit({
@@ -66,12 +73,12 @@ app.use('/api/auth', authRoutes);
 app.use('/api', authMiddleware);
 
 // ── Rotas da API Protegidas ──────────────────────────────────
-app.use('/api/veiculos',    veiculosRoutes);
-app.use('/api/motoristas',  motoristasRoutes);
-app.use('/api/locacoes',    locacoesRoutes);
-app.use('/api/pagamentos',  pagamentosRoutes);
+app.use('/api/veiculos', veiculosRoutes);
+app.use('/api/motoristas', motoristasRoutes);
+app.use('/api/locacoes', locacoesRoutes);
+app.use('/api/pagamentos', pagamentosRoutes);
 app.use('/api/manutencoes', manutencoesRoutes);
-app.use('/api/dashboard',   dashboardRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // ── Health check ──────────────────────────────────────────────
 app.get('/health', (req, res) => {
@@ -103,7 +110,7 @@ async function startServer() {
 }
 
 if (require.main === module) {
-  startServer().catch(error => {
+  startServer().catch((error) => {
     console.error('❌ Falha ao preparar o banco de dados:', error.message);
     process.exit(1);
   });

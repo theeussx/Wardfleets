@@ -1,5 +1,9 @@
 const db = require('../config/database');
-const { variantesNumeroWhatsapp, numerosCompativeis, normalizarParaCadastro } = require('../utils/telefone');
+const {
+  variantesNumeroWhatsapp,
+  numerosCompativeis,
+  normalizarParaCadastro,
+} = require('../utils/telefone');
 
 const MotoristaModel = {
   async findAll(search = '') {
@@ -29,7 +33,8 @@ const MotoristaModel = {
   },
 
   async findById(id) {
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT m.*,
         l.id as locacao_id,
         l.status as locacao_status,
@@ -43,7 +48,9 @@ const MotoristaModel = {
       LEFT JOIN locacoes l ON l.id_motorista = m.id AND l.status = 'ativo'
       LEFT JOIN veiculos v ON v.id = l.id_veiculo
       WHERE m.id = ?
-    `, [id]);
+    `,
+      [id],
+    );
     return rows[0] || null;
   },
 
@@ -64,7 +71,7 @@ const MotoristaModel = {
     const whatsapp = normalizarParaCadastro(data.whatsapp);
     const [result] = await db.query(
       'INSERT INTO motoristas (nome, whatsapp, cpf, cnh, endereco) VALUES (?, ?, ?, ?, ?)',
-      [nome, whatsapp, cpf, cnh, endereco]
+      [nome, whatsapp, cpf, cnh, endereco],
     );
     return this.findById(result.insertId);
   },
@@ -74,7 +81,7 @@ const MotoristaModel = {
     const params = [];
     const allowed = ['nome', 'whatsapp', 'cpf', 'cnh', 'endereco'];
 
-    allowed.forEach(field => {
+    allowed.forEach((field) => {
       if (data[field] !== undefined) {
         fields.push(`${field} = ?`);
         params.push(data[field]);
@@ -89,31 +96,36 @@ const MotoristaModel = {
   },
 
   async getHistoricoPagamentos(id) {
-    const [rows] = await db.query(`
+    const [rows] = await db.query(
+      `
       SELECT p.*, l.tipo_plano
       FROM pagamentos p
       JOIN locacoes l ON l.id = p.id_locacao
       WHERE l.id_motorista = ?
       ORDER BY p.data_criacao DESC
       LIMIT 20
-    `, [id]);
+    `,
+      [id],
+    );
     return rows;
   },
 
   async delete(id) {
     const [locacoesAtivas] = await db.query(
       "SELECT id FROM locacoes WHERE id_motorista = ? AND status = 'ativo'",
-      [id]
+      [id],
     );
     if (locacoesAtivas.length > 0) {
       throw new Error('Não é possível excluir um motorista que possui locação ativa.');
     }
     const [locacoesHistorico] = await db.query(
-      "SELECT id FROM locacoes WHERE id_motorista = ? LIMIT 1",
-      [id]
+      'SELECT id FROM locacoes WHERE id_motorista = ? LIMIT 1',
+      [id],
     );
     if (locacoesHistorico.length > 0) {
-      throw new Error('Este motorista possui histórico de locações/pagamentos. Mantenha os registros para fins de auditoria.');
+      throw new Error(
+        'Este motorista possui histórico de locações/pagamentos. Mantenha os registros para fins de auditoria.',
+      );
     }
     await db.query('DELETE FROM motoristas WHERE id = ?', [id]);
     return true;

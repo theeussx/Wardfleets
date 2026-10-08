@@ -7,21 +7,7 @@
  */
 
 const LocacaoModel = require('./models/locacaoModel');
-const axios = require('axios');
-
-const BOT_URL  = `http://localhost:${process.env.BOT_PORT || 3002}`;
-const SECRET   = process.env.BOT_API_SECRET || 'secret-bot-uber99';
-
-async function notificarBot(tipo, dados) {
-  try {
-    await axios.post(`${BOT_URL}/notify`, { tipo, dados }, {
-      headers: { 'x-api-secret': SECRET },
-      timeout: 4000,
-    });
-  } catch (e) {
-    console.warn(`⚠️  Bot indisponível para notificação "${tipo}":`, e.message);
-  }
-}
+const { notificarBot } = require('./services/botClient');
 
 async function rodarLembretes() {
   console.log('🕐 Agendador: verificando lembretes...');
@@ -62,7 +48,9 @@ async function rodarLembretes() {
       });
     }
 
-    console.log(`✅ Lembretes: ${hoje.length} hoje, ${amanha.length} amanhã, ${inadimplentes.length} inadimplentes`);
+    console.log(
+      `✅ Lembretes: ${hoje.length} hoje, ${amanha.length} amanhã, ${inadimplentes.length} inadimplentes`,
+    );
   } catch (err) {
     console.error('❌ Erro no agendador:', err.message);
   }

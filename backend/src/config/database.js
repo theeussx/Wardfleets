@@ -59,7 +59,7 @@ if (USE_MYSQL) {
     try {
       adminConnection = await mysql.createConnection(connectionOptions(false));
       await adminConnection.query(
-        `CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(databaseName)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+        `CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(databaseName)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
       );
       console.log(`✅ Banco MySQL "${databaseName}" disponível.`);
     } catch (createError) {
@@ -73,7 +73,7 @@ if (USE_MYSQL) {
         console.warn(`⚠️ Sem permissão para criar o banco; usando "${databaseName}" já existente.`);
       } catch (accessError) {
         const error = new Error(
-          `Não foi possível criar ou acessar o banco MySQL "${databaseName}": ${accessError.message}`
+          `Não foi possível criar ou acessar o banco MySQL "${databaseName}": ${accessError.message}`,
         );
         error.code = accessError.code || createError.code;
         error.cause = createError;
@@ -164,13 +164,13 @@ if (USE_MYSQL) {
   function registerUdfs(db) {
     if (!db) return;
     try {
-      db.create_function('MONTH', dt => {
+      db.create_function('MONTH', (dt) => {
         if (!dt) return null;
         const match = String(dt).match(/\b\d{4}-(\d{2})/);
         return match ? parseInt(match[1], 10) : null;
       });
 
-      db.create_function('YEAR', dt => {
+      db.create_function('YEAR', (dt) => {
         if (!dt) return null;
         const match = String(dt).match(/\b(\d{4})/);
         return match ? parseInt(match[1], 10) : null;
@@ -237,9 +237,15 @@ if (USE_MYSQL) {
           .replace(/DECIMAL\(\d+,\s*\d+\)/gi, 'REAL')
           .replace(/DATETIME/gi, 'TEXT')
           .replace(/DATE\s+NOT\s+NULL/gi, 'TEXT NOT NULL')
-          .replace(/\)\s*ENGINE=InnoDB\s+DEFAULT\s+CHARSET=utf8mb4\s+COLLATE=utf8mb4_unicode_ci/gi, ')');
+          .replace(
+            /\)\s*ENGINE=InnoDB\s+DEFAULT\s+CHARSET=utf8mb4\s+COLLATE=utf8mb4_unicode_ci/gi,
+            ')',
+          );
 
-        const statements = schemaSql.split(';').map(s => s.trim()).filter(Boolean);
+        const statements = schemaSql
+          .split(';')
+          .map((s) => s.trim())
+          .filter(Boolean);
         for (const statement of statements) {
           try {
             sqliteDb.run(statement);
@@ -277,7 +283,7 @@ if (USE_MYSQL) {
     const db = await initSqlite();
 
     let normalizedSql = sql.replace(/\s+FOR\s+UPDATE/gi, '');
-    const cleanParams = (params || []).map(param => param === undefined ? null : param);
+    const cleanParams = (params || []).map((param) => (param === undefined ? null : param));
     const isSelect = /^\s*(SELECT|PRAGMA|EXPLAIN|WITH)/i.test(normalizedSql);
 
     if (isSelect) {
@@ -320,13 +326,19 @@ if (USE_MYSQL) {
       return {
         query: async (sql, params) => runSqliteQuery(sql, params),
         beginTransaction: async () => {
-          try { await runSqliteQuery('BEGIN TRANSACTION'); } catch (error) {}
+          try {
+            await runSqliteQuery('BEGIN TRANSACTION');
+          } catch (error) {}
         },
         commit: async () => {
-          try { await runSqliteQuery('COMMIT'); } catch (error) {}
+          try {
+            await runSqliteQuery('COMMIT');
+          } catch (error) {}
         },
         rollback: async () => {
-          try { await runSqliteQuery('ROLLBACK'); } catch (error) {}
+          try {
+            await runSqliteQuery('ROLLBACK');
+          } catch (error) {}
         },
         release: () => {},
       };

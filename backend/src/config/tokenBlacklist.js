@@ -18,14 +18,16 @@ const isBlacklisted = (token) => {
 };
 
 // Limpa tokens expirados periodicamente (a cada 1h)
-setInterval(() => {
-  const now = Date.now();
-  for (const [token, expiresAt] of blacklistedTokens.entries()) {
-    if (now > expiresAt) {
-      blacklistedTokens.delete(token);
+setInterval(
+  () => {
+    const now = Date.now();
+    for (const [token, expiresAt] of blacklistedTokens.entries()) {
+      if (now > expiresAt) {
+        blacklistedTokens.delete(token);
+      }
     }
-  }
-}, 60 * 60 * 1000);
+  },
+  60 * 60 * 1000,
+);
 
 module.exports = { addToBlacklist, isBlacklisted };
-

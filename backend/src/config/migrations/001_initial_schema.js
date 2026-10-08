@@ -4,10 +4,10 @@ const path = require('path');
 function splitSqlStatements(sql) {
   return sql
     .split(/\r?\n/)
-    .filter(line => !line.trim().startsWith('--'))
+    .filter((line) => !line.trim().startsWith('--'))
     .join('\n')
     .split(';')
-    .map(statement => statement.trim())
+    .map((statement) => statement.trim())
     .filter(Boolean);
 }
 

@@ -11,7 +11,12 @@ function soDigitosUsuario(valor) {
 
 function ehIdentificadorInvalido(valor) {
   const raw = String(valor || '');
-  if (raw.includes('@newsletter') || raw.includes('@g.us') || raw.includes('@broadcast') || raw.includes('@lid')) {
+  if (
+    raw.includes('@newsletter') ||
+    raw.includes('@g.us') ||
+    raw.includes('@broadcast') ||
+    raw.includes('@lid')
+  ) {
     return true;
   }
   const digits = soDigitosUsuario(raw);

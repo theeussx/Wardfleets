@@ -8,7 +8,7 @@ async function columnExists(connection, databaseName, tableName, columnName) {
        FROM information_schema.COLUMNS
       WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?
       LIMIT 1`,
-    [databaseName, tableName, columnName]
+    [databaseName, tableName, columnName],
   );
   return rows.length > 0;
 }
@@ -17,7 +17,7 @@ async function ensureColumn(connection, databaseName, tableName, columnName, def
   if (await columnExists(connection, databaseName, tableName, columnName)) return;
 
   await connection.query(
-    `ALTER TABLE ${quoteIdentifier(tableName)} ADD COLUMN ${quoteIdentifier(columnName)} ${definition}`
+    `ALTER TABLE ${quoteIdentifier(tableName)} ADD COLUMN ${quoteIdentifier(columnName)} ${definition}`,
   );
 }
 
@@ -27,7 +27,7 @@ async function indexExists(connection, databaseName, tableName, indexName) {
        FROM information_schema.STATISTICS
       WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?
       LIMIT 1`,
-    [databaseName, tableName, indexName]
+    [databaseName, tableName, indexName],
   );
   return rows.length > 0;
 }
@@ -37,7 +37,7 @@ async function ensureIndex(connection, databaseName, tableName, indexName, colum
 
   const columnList = columns.map(quoteIdentifier).join(', ');
   await connection.query(
-    `ALTER TABLE ${quoteIdentifier(tableName)} ADD INDEX ${quoteIdentifier(indexName)} (${columnList})`
+    `ALTER TABLE ${quoteIdentifier(tableName)} ADD INDEX ${quoteIdentifier(indexName)} (${columnList})`,
   );
 }
 
@@ -52,10 +52,10 @@ module.exports = {
       databaseName,
       'manutencoes',
       'data_abertura',
-      'DATETIME NULL DEFAULT CURRENT_TIMESTAMP AFTER `data_criacao`'
+      'DATETIME NULL DEFAULT CURRENT_TIMESTAMP AFTER `data_criacao`',
     );
     await connection.query(
-      'UPDATE manutencoes SET data_abertura = data_criacao WHERE data_abertura IS NULL'
+      'UPDATE manutencoes SET data_abertura = data_criacao WHERE data_abertura IS NULL',
     );
 
     const indexes = [

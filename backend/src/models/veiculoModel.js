@@ -34,7 +34,7 @@ const VeiculoModel = {
     const [result] = await db.query(
       `INSERT INTO veiculos (marca, modelo, placa, ano, cor, quilometragem, valor_semanal, valor_mensal)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [marca, modelo, placa, ano, cor, quilometragem || 0, valor_semanal, valor_mensal]
+      [marca, modelo, placa, ano, cor, quilometragem || 0, valor_semanal, valor_mensal],
     );
     return this.findById(result.insertId);
   },
@@ -42,9 +42,19 @@ const VeiculoModel = {
   async update(id, data) {
     const fields = [];
     const params = [];
-    const allowed = ['marca', 'modelo', 'placa', 'ano', 'cor', 'quilometragem', 'status', 'valor_semanal', 'valor_mensal'];
+    const allowed = [
+      'marca',
+      'modelo',
+      'placa',
+      'ano',
+      'cor',
+      'quilometragem',
+      'status',
+      'valor_semanal',
+      'valor_mensal',
+    ];
 
-    allowed.forEach(field => {
+    allowed.forEach((field) => {
       if (data[field] !== undefined) {
         fields.push(`${field} = ?`);
         params.push(data[field]);
@@ -66,17 +76,19 @@ const VeiculoModel = {
   async delete(id) {
     const [locacoesAtivas] = await db.query(
       "SELECT id FROM locacoes WHERE id_veiculo = ? AND status = 'ativo'",
-      [id]
+      [id],
     );
     if (locacoesAtivas.length > 0) {
       throw new Error('Não é possível excluir um veículo que possui locação ativa.');
     }
     const [locacoesHistorico] = await db.query(
-      "SELECT id FROM locacoes WHERE id_veiculo = ? LIMIT 1",
-      [id]
+      'SELECT id FROM locacoes WHERE id_veiculo = ? LIMIT 1',
+      [id],
     );
     if (locacoesHistorico.length > 0) {
-      throw new Error('Este veículo possui histórico de locações. Sugestão: altere o status para "reservado" em vez de excluí-lo.');
+      throw new Error(
+        'Este veículo possui histórico de locações. Sugestão: altere o status para "reservado" em vez de excluí-lo.',
+      );
     }
     await db.query('DELETE FROM veiculos WHERE id = ?', [id]);
     return true;
@@ -97,4 +109,3 @@ const VeiculoModel = {
 };
 
 module.exports = VeiculoModel;
-

@@ -9,6 +9,7 @@ const {
 const pino = require('pino');
 const qrcode = require('qrcode-terminal');
 const express = require('express');
+const path = require('node:path');
 const { handleMessage } = require('./handlers/menuHandler');
 const api = require('./services/apiService');
 const msg = require('./utils/messages');
@@ -18,7 +19,8 @@ const logger = pino({ level: 'silent' });
 let sock = null;
 
 async function conectar() {
-  const { state, saveCreds } = await useMultiFileAuthState('./auth_info');
+  const authDirectory = path.join(__dirname, '../auth_info');
+  const { state, saveCreds } = await useMultiFileAuthState(authDirectory);
   const { version } = await fetchLatestBaileysVersion();
 
   sock = makeWASocket({
@@ -48,7 +50,7 @@ async function conectar() {
         console.log('Reconectando em 3s...');
         setTimeout(conectar, 3000);
       } else {
-        console.log('Desconectado. Delete auth_info e reinicie.');
+        console.log('Desconectado. Delete bot/auth_info e reinicie.');
       }
     }
 
@@ -76,7 +78,8 @@ async function conectar() {
         m.message?.conversation ||
         m.message?.extendedTextMessage?.text ||
         m.message?.imageMessage?.caption ||
-        m.message?.videoMessage?.caption || '';
+        m.message?.videoMessage?.caption ||
+        '';
 
       try {
         await sock.readMessages([m.key]);
@@ -118,7 +121,7 @@ function iniciarServidorNotificacoes() {
         for (const dest of dados.destinatarios) {
           const destJid = dest.replace(/\D/g, '') + '@s.whatsapp.net';
           await sock.sendMessage(destJid, { text: dados.mensagem });
-          await new Promise(r => setTimeout(r, 800));
+          await new Promise((r) => setTimeout(r, 800));
         }
       }
     } catch (err) {
@@ -131,9 +134,12 @@ function iniciarServidorNotificacoes() {
 }
 
 function iniciarAgendamentos() {
-  setInterval(async () => {
-    if (new Date().getHours() === 8) await enviarLembretes();
-  }, 60 * 60 * 1000);
+  setInterval(
+    async () => {
+      if (new Date().getHours() === 8) await enviarLembretes();
+    },
+    60 * 60 * 1000,
+  );
   console.log('Agendamentos iniciados (lembretes diarios as 8h)');
 }
 
@@ -144,13 +150,13 @@ async function enviarLembretes() {
     for (const l of amanha) {
       const jid = l.motorista_whatsapp.replace(/\D/g, '') + '@s.whatsapp.net';
       await sock.sendMessage(jid, { text: msg.lembrete24h(l) });
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise((r) => setTimeout(r, 500));
     }
     const hoje = await api.listarVencendoEm(0);
     for (const l of hoje) {
       const jid = l.motorista_whatsapp.replace(/\D/g, '') + '@s.whatsapp.net';
       await sock.sendMessage(jid, { text: msg.lembreteHoje(l) });
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise((r) => setTimeout(r, 500));
     }
     console.log('Lembretes enviados: ' + amanha.length + ' amanha + ' + hoje.length + ' hoje');
   } catch (err) {

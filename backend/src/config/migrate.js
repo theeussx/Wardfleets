@@ -8,10 +8,11 @@ const migrationsDirectory = path.join(__dirname, 'migrations');
 function loadMigrations() {
   if (!fs.existsSync(migrationsDirectory)) return [];
 
-  return fs.readdirSync(migrationsDirectory)
-    .filter(file => /^\d+.*\.js$/.test(file))
+  return fs
+    .readdirSync(migrationsDirectory)
+    .filter((file) => /^\d+.*\.js$/.test(file))
     .sort((a, b) => a.localeCompare(b))
-    .map(file => {
+    .map((file) => {
       const migration = require(path.join(migrationsDirectory, file));
       if (!migration.id || typeof migration.up !== 'function') {
         throw new Error(`Migração inválida: ${file}. Informe "id" e a função "up".`);
@@ -43,22 +44,24 @@ async function runMigrations(pool, databaseName) {
     `);
 
     const [rows] = await connection.query(`SELECT id FROM ${MIGRATIONS_TABLE}`);
-    const appliedMigrations = new Set(rows.map(row => row.id));
+    const appliedMigrations = new Set(rows.map((row) => row.id));
     const migrations = loadMigrations();
     let appliedCount = 0;
 
     for (const migration of migrations) {
       if (appliedMigrations.has(migration.id)) continue;
 
-      console.log(`🔄 Aplicando migração MySQL ${migration.id}: ${migration.description || migration.file}`);
+      console.log(
+        `🔄 Aplicando migração MySQL ${migration.id}: ${migration.description || migration.file}`,
+      );
 
       // DDL no MySQL pode fazer commit implícito. Cada migração deve ser
       // idempotente para poder ser executada novamente caso seja interrompida.
       await migration.up(connection, { databaseName });
-      await connection.query(
-        `INSERT INTO ${MIGRATIONS_TABLE} (id, description) VALUES (?, ?)`,
-        [migration.id, migration.description || null]
-      );
+      await connection.query(`INSERT INTO ${MIGRATIONS_TABLE} (id, description) VALUES (?, ?)`, [
+        migration.id,
+        migration.description || null,
+      ]);
       appliedCount += 1;
     }
 

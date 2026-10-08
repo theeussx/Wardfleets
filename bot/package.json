@@ -1,11 +1,13 @@
 {
-  "name": "WardizittoFleet-whatsapp-bot",
+  "name": "@uber99/bot",
   "version": "1.0.0",
-  "description": "Bot WhatsApp para Gestão de Frotas — Baileys (gratuito)",
+  "description": "Bot WhatsApp para Gestão de Frotas — Baileys",
+  "private": true,
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon --watch src --ext js,json src/index.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.7.0",
