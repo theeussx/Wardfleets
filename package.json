@@ -9,6 +9,7 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "dev:bot": "cd bot && npm run dev",
+    "db:create": "cd backend && npm run db:migrate",
     "db:migrate": "cd backend && npm run db:migrate",
     "start:backend": "node backend/src/index.js"
   },

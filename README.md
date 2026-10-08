@@ -104,8 +104,11 @@ Não é necessário importar `setup.sql` manualmente. Em provedores que já entr
 Para preparar ou atualizar somente o banco, sem iniciar os serviços:
 
 ```bash
+npm run db:create
 npm run db:migrate
 ```
+
+`db:create` aplica o schema definido em `setup.sql` e as demais migrações pendentes; `db:migrate` executa o mesmo fluxo.
 
 Por segurança, dados fictícios não são inseridos automaticamente no MySQL. Para popular um banco MySQL vazio com os dados de demonstração, defina `DB_SEED=true` temporariamente.
 

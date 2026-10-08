@@ -36,10 +36,11 @@ uploads/
 tmp/
 temp/
 
+
 # =========================
 # Banco de dados / dumps
 # =========================
-wardfleets.session.sql
+uber_fleet_db.session
 *.sqlite
 *.sqlite3
 backend/data/
