@@ -2,6 +2,34 @@
 
 Plataforma de gestão de frotas com painel web, API REST, banco SQLite ou MySQL e bot de WhatsApp (Baileys). O repositório é organizado como um monorepo npm: backend, frontend e bot são workspaces independentes, instalados e executados a partir da raiz.
 
+## Apresentação
+
+Capturas do sistema em funcionamento:
+
+<p align="center">
+  <a href="./docs/screenshots/dashboard.png">
+    <img src="./docs/screenshots/dashboard.png" alt="Dashboard WardFleets com resumo da frota, indicadores financeiros e faturamento mensal" width="100%" />
+  </a>
+</p>
+<p align="center"><strong>Dashboard da operação</strong></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/pagamentos.png">
+        <img src="./docs/screenshots/pagamentos.png" alt="Tela de pagamentos com histórico e status das transações" width="100%" />
+      </a>
+      <br /><strong>Pagamentos</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/manutencoes.png">
+        <img src="./docs/screenshots/manutencoes.png" alt="Tela de manutenções com chamados, veículos e custos" width="100%" />
+      </a>
+      <br /><strong>Manutenções</strong>
+    </td>
+  </tr>
+</table>
+
 ## Requisitos
 
 - Node.js 18 ou superior
@@ -100,6 +128,7 @@ As telas do frontend são importadas sob demanda, dividindo o bundle por rota. O
 
 Cada serviço tem um arquivo de exemplo versionado. Copie o que for usar para `.env` (os `.env` locais são ignorados pelo Git):
 
+- `.env.example` — configuração consolidada do monorepo.
 - `backend/.env.example` — banco, autenticação, Mercado Pago e conexão do bot.
 - `bot/.env.example` — URL/chave da API, porta de notificações e número de suporte.
 - `frontend/.env.example` — URL da API e destino do proxy local.
