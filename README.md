@@ -1,4 +1,4 @@
-# 🚗 Uber99 Fleet — Gestão de Frotas
+# 🚗 WardFleets — Gestão de Frotas
 
 Plataforma de gestão de frotas com painel web, API REST, banco SQLite ou MySQL e bot de WhatsApp (Baileys). O repositório é organizado como um monorepo npm: backend, frontend e bot são workspaces independentes, instalados e executados a partir da raiz.
 

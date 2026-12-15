@@ -11,7 +11,7 @@ module.exports = {
   fmt,
 
   menuPrincipal: (nome) =>
-    `Ola, *${nome}*! Bem-vindo(a) ao painel Wardizitto Fleets\n\n` +
+    `Ola, *${nome}*! Bem-vindo(a) ao painel WardFleets\n\n` +
     `Escolha uma opcao:\n\n` +
     `1 - Pagar Aluguel\n` +
     `2 - Informar Problema Mecanico\n` +

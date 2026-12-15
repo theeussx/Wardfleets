@@ -2,41 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+:root {
+  color-scheme: dark;
+  --wf-bg: #09111f;
+  --wf-surface: #111c2f;
+  --wf-surface-raised: #16243a;
+  --wf-border: #263751;
+  --wf-border-soft: rgba(144, 165, 196, 0.14);
+  --wf-text: #f4f7fb;
+  --wf-muted: #91a1b7;
+  --wf-accent: #26c6b0;
+  --wf-accent-strong: #43dfc7;
+  --wf-warning: #f4b942;
+  --wf-danger: #f07178;
+  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--wf-bg); }
+
 body {
-  font-family: 'DM Sans', sans-serif;
-  background-color: #020617;
-  color: #f1f5f9;
   margin: 0;
+  min-width: 320px;
+  background: var(--wf-bg);
+  color: var(--wf-text);
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-h1,
-h2,
-h3,
-.font-display {
-  font-family: 'Syne', sans-serif;
+button, input, select, textarea { font: inherit; }
+button { -webkit-appearance: none; }
+
+h1, h2, h3, .font-display {
+  font-family: 'Syne', 'DM Sans', ui-sans-serif, sans-serif;
+  letter-spacing: -0.025em;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #1e293b;
-}
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+button:not(:disabled):hover { filter: brightness(1.08); transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--wf-accent-strong);
+  outline-offset: 3px;
 }
 
-input,
-select,
-textarea,
-button {
-  -webkit-appearance: none;
+input::placeholder, textarea::placeholder { color: #60718a; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--wf-bg); }
+::-webkit-scrollbar-thumb { background: #2b3c57; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #38506f; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

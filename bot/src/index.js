@@ -29,7 +29,7 @@ async function conectar() {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
-    browser: ['WardizittoFleets Bot', 'Chrome', '1.0.0'],
+    browser: ['WardFleets Bot', 'Chrome', '1.0.0'],
     generateHighQualityLinkPreview: false,
     syncFullHistory: false,
   });

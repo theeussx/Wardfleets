@@ -32,19 +32,19 @@ const NAV = [
 ];
 
 const C = {
-  bg: '#020617',
-  surface: '#0f172a',
-  border: '#1e293b',
-  text: '#f1f5f9',
-  muted: '#94a3b8',
-  green: '#22c55e',
+  bg: '#09111f',
+  surface: '#111c2f',
+  border: '#263751',
+  text: '#f4f7fb',
+  muted: '#91a1b7',
+  green: '#26c6b0',
 };
 
 function PageLoading() {
   return (
     <div
       role="status"
-      aria-live="polite"
+      aria-live="polite" aria-label="Carregando WardFleets"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -61,35 +61,35 @@ function PageLoading() {
 
 function Logo() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          background: C.green,
+          width: 34,
+          height: 34,
+          borderRadius: 10,
+          background: 'linear-gradient(145deg, #43dfc7, #26a998)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
         }}
       >
-        <Zap size={16} color="#fff" />
+        <Zap size={17} color="#06141a" strokeWidth={2.6} />
       </div>
       <div>
         <span
           style={{
             fontFamily: 'Syne,sans-serif',
-            fontSize: 16,
-            fontWeight: 700,
+            fontSize: 17,
+            fontWeight: 750,
             color: C.text,
             display: 'block',
             lineHeight: 1.1,
           }}
         >
-          WardizittoFleets
+          WardFleets
         </span>
-        <span style={{ fontSize: 10, color: '#475569' }}>Gestão de Frotas</span>
+        <span style={{ fontSize: 9, color: '#71839d', letterSpacing: '0.12em' }}>OPERAÇÃO DE FROTAS</span>
       </div>
     </div>
   );
@@ -132,9 +132,9 @@ function ProtectedLayout() {
     textDecoration: 'none',
     marginBottom: 2,
     transition: 'all .15s',
-    background: isActive ? 'rgba(34,197,94,.12)' : 'transparent',
-    color: isActive ? '#4ade80' : C.muted,
-    border: isActive ? '1px solid rgba(34,197,94,.25)' : '1px solid transparent',
+    background: isActive ? 'rgba(38,198,176,.12)' : 'transparent',
+    color: isActive ? '#43dfc7' : C.muted,
+    border: isActive ? '1px solid rgba(38,198,176,.28)' : '1px solid transparent',
   });
 
   return (
@@ -186,6 +186,7 @@ function ProtectedLayout() {
           <Logo />
           {/* Botão fechar só no mobile */}
           <button
+            aria-label="Fechar menu"
             onClick={() => setSidebarOpen(false)}
             className="sidebar-close-btn"
             style={{
@@ -273,7 +274,7 @@ function ProtectedLayout() {
           style={{
             height: 52,
             borderBottom: `1px solid ${C.border}`,
-            background: 'rgba(15,23,42,.9)',
+            background: 'rgba(17,28,47,.92)',
             display: 'flex',
             alignItems: 'center',
             padding: '0 16px',
@@ -283,6 +284,7 @@ function ProtectedLayout() {
         >
           {/* Botão hambúrguer — só aparece no mobile via CSS */}
           <button
+            aria-label="Abrir menu"
             onClick={() => setSidebarOpen(true)}
             className="hamburger-btn"
             style={{
@@ -301,7 +303,7 @@ function ProtectedLayout() {
             style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }}
             className="breadcrumb-prefix"
           >
-            WardizittoFleets
+            WardFleets
           </span>
           <span
             style={{ fontSize: 13, color: '#475569', display: 'var(--breadcrumb-desktop, block)' }}
@@ -317,7 +319,7 @@ function ProtectedLayout() {
               alignItems: 'center',
               gap: 6,
               background: 'rgba(34,197,94,.1)',
-              border: '1px solid rgba(34,197,94,.25)',
+              border: '1px solid rgba(38,198,176,.28)',
               padding: '4px 10px',
               borderRadius: 9999,
             }}
@@ -331,7 +333,7 @@ function ProtectedLayout() {
                 display: 'inline-block',
               }}
             />
-            <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 600 }}>Sistema Online</span>
+            <span style={{ fontSize: 11, color: '#43dfc7', fontWeight: 600 }}>Operação online</span>
           </div>
         </header>
 
@@ -370,7 +372,7 @@ function ProtectedLayout() {
                 padding: '6px 4px',
                 flex: 1,
                 textDecoration: 'none',
-                color: isActive ? '#4ade80' : '#475569',
+                color: isActive ? '#43dfc7' : '#475569',
                 fontSize: 9,
                 fontWeight: isActive ? 600 : 400,
                 transition: 'color .15s',

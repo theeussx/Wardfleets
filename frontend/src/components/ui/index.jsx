@@ -2,16 +2,16 @@ import { X } from 'lucide-react';
 
 // ── Cores do tema ────────────────────────────────────────────
 const C = {
-  bg: '#0f172a',
-  surface: '#1e293b',
-  border: '#334155',
-  text: '#f1f5f9',
-  muted: '#94a3b8',
-  green: '#22c55e',
-  greenDim: 'rgba(34,197,94,.12)',
-  red: '#ef4444',
-  yellow: '#eab308',
-  blue: '#3b82f6',
+  bg: '#09111f',
+  surface: '#111c2f',
+  border: '#263751',
+  text: '#f4f7fb',
+  muted: '#91a1b7',
+  green: '#26c6b0',
+  greenDim: 'rgba(38,198,176,.12)',
+  red: '#f07178',
+  yellow: '#f4b942',
+  blue: '#6ca8ff',
 };
 
 // ── StatCard ─────────────────────────────────────────────────
@@ -21,8 +21,8 @@ export function StatCard({ label, value, sub, color = C.green, icon: Icon }) {
       style={{
         background: C.surface,
         border: `1px solid ${C.border}`,
-        borderRadius: 12,
-        padding: '20px 24px',
+        borderRadius: 16,
+        padding: '22px 24px',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -34,7 +34,7 @@ export function StatCard({ label, value, sub, color = C.green, icon: Icon }) {
           right: 16,
           width: 36,
           height: 36,
-          borderRadius: 8,
+          borderRadius: 10,
           background: `${color}20`,
           display: 'flex',
           alignItems: 'center',
@@ -78,8 +78,8 @@ export function Card({ children, style = {} }) {
       style={{
         background: C.surface,
         border: `1px solid ${C.border}`,
-        borderRadius: 12,
-        padding: '20px 24px',
+        borderRadius: 16,
+        padding: '22px 24px',
         ...style,
       }}
     >
@@ -156,7 +156,7 @@ export function Btn({
   type = 'button',
 }) {
   const variants = {
-    primary: { background: C.green, color: '#fff', border: 'none' },
+    primary: { background: C.green, color: '#06141a', border: 'none' },
     secondary: { background: 'transparent', color: C.muted, border: `1px solid ${C.border}` },
     danger: { background: 'transparent', color: C.red, border: `1px solid ${C.red}40` },
     ghost: { background: 'transparent', color: C.muted, border: 'none' },
@@ -174,14 +174,14 @@ export function Btn({
       style={{
         ...variants[variant],
         ...sizes[size],
-        borderRadius: 8,
+        borderRadius: 9,
         fontWeight: 600,
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.5 : 1,
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
-        transition: 'opacity .15s',
+        transition: 'transform .15s, filter .15s, opacity .15s',
         fontFamily: 'DM Sans,sans-serif',
         whiteSpace: 'nowrap',
         ...style,
@@ -200,9 +200,9 @@ export function Input({ label, ...props }) {
       <input
         {...props}
         style={{
-          background: '#0f172a',
+          background: '#0b1628',
           border: `1px solid ${C.border}`,
-          borderRadius: 8,
+          borderRadius: 10,
           padding: '9px 12px',
           color: C.text,
           fontSize: 13,
@@ -225,9 +225,9 @@ export function Select({ label, children, ...props }) {
       <select
         {...props}
         style={{
-          background: '#0f172a',
+          background: '#0b1628',
           border: `1px solid ${C.border}`,
-          borderRadius: 8,
+          borderRadius: 10,
           padding: '9px 12px',
           color: C.text,
           fontSize: 13,

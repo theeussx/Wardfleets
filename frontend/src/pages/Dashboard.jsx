@@ -19,8 +19,8 @@ function StatCard({ label, value, sub, color = '#22c55e', icon: Icon }) {
   return (
     <div
       style={{
-        background: '#1e293b',
-        border: '1px solid #334155',
+        background: C.surface,
+        border: `1px solid ${C.border}`,
         borderRadius: 12,
         padding: '16px 18px',
         position: 'relative',
@@ -102,6 +102,7 @@ export default function Dashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Título */}
       <div>
+        <p style={{ margin: '0 0 8px', fontSize: 10, fontWeight: 750, letterSpacing: '0.14em', color: C.green }}>VISÃO GERAL DA OPERAÇÃO</p>
         <h1
           style={{
             margin: 0,
@@ -114,7 +115,7 @@ export default function Dashboard() {
           Dashboard
         </h1>
         <p style={{ margin: '3px 0 0', fontSize: 13, color: C.muted }}>
-          {dayjs().format('dddd, DD [de] MMMM')}
+          Atualizado em {dayjs().format('DD/MM/YYYY')} · acompanhe o que precisa da sua atenção hoje
         </p>
       </div>
 
@@ -124,8 +125,8 @@ export default function Dashboard() {
           {alertas.inadimplentes > 0 && (
             <div
               style={{
-                background: 'rgba(239,68,68,.08)',
-                border: '1px solid rgba(239,68,68,.25)',
+                background: 'rgba(240,113,120,.1)',
+                border: '1px solid rgba(240,113,120,.3)',
                 borderRadius: 10,
                 padding: '12px 16px',
                 display: 'flex',
@@ -133,8 +134,8 @@ export default function Dashboard() {
                 gap: 10,
               }}
             >
-              <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
-              <p style={{ margin: 0, fontSize: 13, color: '#fca5a5' }}>
+              <AlertTriangle size={18} color={C.red} style={{ flexShrink: 0 }} />
+              <p style={{ margin: 0, fontSize: 13, color: '#ffb1b4' }}>
                 <strong>{alertas.inadimplentes}</strong> locação(ões) inadimplente(s)
               </p>
             </div>
@@ -142,8 +143,8 @@ export default function Dashboard() {
           {alertas.manutencoes_pendentes > 0 && (
             <div
               style={{
-                background: 'rgba(234,179,8,.08)',
-                border: '1px solid rgba(234,179,8,.25)',
+                background: 'rgba(244,185,66,.1)',
+                border: '1px solid rgba(244,185,66,.3)',
                 borderRadius: 10,
                 padding: '12px 16px',
                 display: 'flex',
@@ -151,8 +152,8 @@ export default function Dashboard() {
                 gap: 10,
               }}
             >
-              <Wrench size={18} color="#eab308" style={{ flexShrink: 0 }} />
-              <p style={{ margin: 0, fontSize: 13, color: '#fef08a' }}>
+              <Wrench size={18} color={C.yellow} style={{ flexShrink: 0 }} />
+              <p style={{ margin: 0, fontSize: 13, color: '#ffe3a0' }}>
                 <strong>{alertas.manutencoes_pendentes}</strong> manutenção(ões) pendente(s)
               </p>
             </div>
@@ -165,16 +166,16 @@ export default function Dashboard() {
         style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}
         className="stats-grid"
       >
-        <StatCard label="Total" value={frota?.total} icon={Car} color="#22c55e" />
+        <StatCard label="Total" value={frota?.total} icon={Car} color={C.green} />
         <StatCard
           label="Disponíveis"
           value={frota?.disponiveis}
           icon={Car}
-          color="#22c55e"
+          color={C.green}
           sub="prontos p/ alugar"
         />
-        <StatCard label="Alugados" value={frota?.alugados} icon={Users} color="#3b82f6" />
-        <StatCard label="Manutenção" value={frota?.em_manutencao} icon={Wrench} color="#eab308" />
+        <StatCard label="Alugados" value={frota?.alugados} icon={Users} color={C.blue} />
+        <StatCard label="Manutenção" value={frota?.em_manutencao} icon={Wrench} color={C.yellow} />
       </div>
 
       {/* Stats financeiros — 1 col mobile, 3 desktop */}
@@ -186,38 +187,41 @@ export default function Dashboard() {
           label="Recebido este mês"
           value={fmt(financeiro?.total_recebido)}
           icon={DollarSign}
-          color="#22c55e"
+          color={C.green}
           sub={`${financeiro?.qtd_aprovados || 0} pagamentos aprovados`}
         />
         <StatCard
           label="Custo Manutenção"
           value={fmt(financeiro?.custo_manutencao)}
           icon={Wrench}
-          color="#ef4444"
+          color={C.red}
           sub="este mês"
         />
         <StatCard
           label="Lucro Líquido"
           value={fmt(financeiro?.lucro_liquido)}
           icon={TrendingUp}
-          color={financeiro?.lucro_liquido >= 0 ? '#22c55e' : '#ef4444'}
+          color={financeiro?.lucro_liquido >= 0 ? C.green : C.red}
           sub="recebido − manutenção"
         />
       </div>
 
       {/* Gráfico */}
       <Card>
-        <p
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 16, flexWrap: 'wrap' }}>
+          <p
           style={{
-            margin: '0 0 16px',
+            margin: 0,
             fontSize: 14,
             fontWeight: 700,
             color: C.text,
             fontFamily: 'Syne,sans-serif',
           }}
         >
-          Faturamento Mensal
+          Faturamento mensal
         </p>
+          <span style={{ fontSize: 11, color: C.muted }}>Últimos 6 meses</span>
+        </div>
         {fat.length === 0 ? (
           <p style={{ color: C.muted, fontSize: 13, textAlign: 'center', padding: '30px 0' }}>
             Sem dados ainda.
@@ -227,8 +231,8 @@ export default function Dashboard() {
             <AreaChart data={fat}>
               <defs>
                 <linearGradient id="gFat" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                  <stop offset="5%" stopColor={C.green} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={C.green} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="#1e293b" />
@@ -240,8 +244,8 @@ export default function Dashboard() {
               />
               <Tooltip
                 contentStyle={{
-                  background: '#1e293b',
-                  border: '1px solid #334155',
+                  background: C.surface,
+                  border: `1px solid ${C.border}`,
                   borderRadius: 8,
                 }}
                 labelStyle={{ color: '#94a3b8', fontSize: 12 }}
@@ -250,7 +254,7 @@ export default function Dashboard() {
               <Area
                 type="monotone"
                 dataKey="total"
-                stroke="#22c55e"
+                stroke={C.green}
                 strokeWidth={2}
                 fill="url(#gFat)"
               />
@@ -303,7 +307,7 @@ export default function Dashboard() {
                   style={{
                     width: 80,
                     height: 5,
-                    background: '#0f172a',
+                    background: C.bg,
                     borderRadius: 9999,
                     overflow: 'hidden',
                     flexShrink: 0,
@@ -313,7 +317,7 @@ export default function Dashboard() {
                     style={{
                       width: `${m.percentual_pontualidade || 0}%`,
                       height: '100%',
-                      background: '#22c55e',
+                      background: C.green,
                       borderRadius: 9999,
                     }}
                   />
