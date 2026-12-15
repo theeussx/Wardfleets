@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Plus, RefreshCw, CheckCircle, Wrench } from 'lucide-react';
+import { Plus, RefreshCw, CheckCircle, Wrench, AlertTriangle } from 'lucide-react';
 import {
   PageHeader,
   Card,
   Badge,
   Btn,
+  Table,
   Modal,
   Select,
   Input,
+  Textarea,
+  Loading,
+  EmptyState,
+  Alert,
   C_THEME as C,
 } from '../components/ui/index.jsx';
 import api from '../services/api.js';
@@ -16,103 +21,116 @@ import dayjs from 'dayjs';
 const fmtData = (d) => (d ? dayjs(d).format('DD/MM/YYYY HH:mm') : '—');
 const fmtVal = (v) => (v ? 'R$ ' + parseFloat(v).toFixed(2).replace('.', ',') : '—');
 
+// ── Desktop Row Component ────────────────────────────────────────
+function ManutencaoRow({ m, onAtualizar }) {
+  const isPendente = m.status === 'pendente';
+  const isEmAndamento = m.status === 'em_andamento';
+
+  return [
+    <div key="veiculo" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}>
+      <p style={{ margin: 0, fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}>
+        {m.marca} {m.modelo}
+      </p>
+      <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)', fontFamily: 'var(--wf-font-mono)' }}>
+        {m.placa}
+      </p>
+    </div>,
+    <div key="motorista" style={{ fontSize: 'var(--wf-font-size-sm)', color: m.motorista_nome ? 'var(--wf-text-secondary)' : 'var(--wf-muted)' }}>
+      {m.motorista_nome || '—'}
+    </div>,
+    <div key="problema" style={{ maxWidth: 320 }}>
+      <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text)', lineHeight: 'var(--wf-line-height-normal)' }}>
+        {m.descricao_problema}
+      </p>
+    </div>,
+    <div key="status" style={{ display: 'flex', alignItems: 'center' }}>
+      <Badge status={m.status} />
+    </div>,
+    <div key="abertura" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)', fontFamily: 'var(--wf-font-mono)' }}>
+      {fmtData(m.data_criacao)}
+    </div>,
+    <div key="custo" style={{ display: 'flex', alignItems: 'center' }}>
+      <strong style={{ color: m.custo_estimado ? 'var(--wf-success-strong)' : 'var(--wf-muted)' }}>
+        {fmtVal(m.custo_estimado)}
+      </strong>
+    </div>,
+    <div key="actions" style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
+      {(isPendente || isEmAndamento) && (
+        <Btn
+          size="sm"
+          variant={isPendente ? 'secondary' : 'success'}
+          onClick={() => onAtualizar(m)}
+        >
+          {isPendente ? (
+            <> <Wrench size={13} /> Iniciar </>
+          ) : (
+            <> <CheckCircle size={13} /> Concluir </>
+          )}
+        </Btn>
+      )}
+    </div>,
+  ];
+}
+
+// ── Mobile Card Component ────────────────────────────────────────
 function ManutencaoCard({ m, onAtualizar }) {
+  const isPendente = m.status === 'pendente';
+  const isEmAndamento = m.status === 'em_andamento';
+
   return (
-    <div
-      style={{
-        background: '#0f172a',
-        border: '1px solid #334155',
-        borderRadius: 10,
-        padding: '14px 16px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 15, color: C.text }}>
+    <Card style={{ padding: 'var(--wf-space-4)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
+        <div style={{ flex: 1, minWidth: 0, paddingRight: 'var(--wf-space-3)' }}>
+          <p style={{ margin: '0 0 var(--wf-space-1)', fontWeight: 'var(--wf-font-weight-semibold)', fontSize: 'var(--wf-font-size-lg)', color: 'var(--wf-text)' }}>
             {m.marca} {m.modelo}
-            <span
-              style={{
-                fontFamily: 'JetBrains Mono,monospace',
-                fontSize: 11,
-                color: C.muted,
-                fontWeight: 400,
-                marginLeft: 6,
-              }}
-            >
+            <span style={{ fontFamily: 'var(--wf-font-mono)', fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)', fontWeight: 'var(--wf-font-weight-normal)', marginLeft: 'var(--wf-space-2)' }}>
               ({m.placa})
             </span>
           </p>
-          {m.motorista_nome && (
-            <p style={{ margin: '3px 0 0', fontSize: 12, color: C.muted }}>{m.motorista_nome}</p>
-          )}
+          {m.motorista_nome && <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>{m.motorista_nome}</p>}
         </div>
         <Badge status={m.status} />
       </div>
 
-      <p style={{ margin: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
+      <p style={{ margin: '0 0 var(--wf-space-3)', fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-text)', lineHeight: 'var(--wf-line-height-normal)' }}>
         {m.descricao_problema}
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
         <div>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 10,
-              color: C.muted,
-              textTransform: 'uppercase',
-              letterSpacing: 0.4,
-            }}
-          >
+          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
             Abertura
           </p>
-          <p style={{ margin: '2px 0 0', fontSize: 12, color: C.text }}>
+          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text)' }}>
             {fmtData(m.data_criacao)}
           </p>
         </div>
         <div>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 10,
-              color: C.muted,
-              textTransform: 'uppercase',
-              letterSpacing: 0.4,
-            }}
-          >
+          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
             Custo Est.
           </p>
-          <p
-            style={{
-              margin: '2px 0 0',
-              fontSize: 12,
-              color: m.custo_estimado ? '#4ade80' : C.muted,
-            }}
-          >
+          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: m.custo_estimado ? 'var(--wf-success-strong)' : 'var(--wf-muted)' }}>
             {fmtVal(m.custo_estimado)}
           </p>
         </div>
       </div>
 
-      {m.status !== 'concluido' && m.status !== 'cancelado' && (
+      {(isPendente || isEmAndamento) && (
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Btn size="sm" variant="secondary" onClick={() => onAtualizar(m)}>
-            {m.status === 'pendente' ? (
-              <>
-                <Wrench size={13} /> Iniciar
-              </>
+          <Btn
+            size="sm"
+            variant={isPendente ? 'secondary' : 'success'}
+            onClick={() => onAtualizar(m)}
+          >
+            {isPendente ? (
+              <> <Wrench size={13} /> Iniciar </>
             ) : (
-              <>
-                <CheckCircle size={13} /> Concluir
-              </>
+              <> <CheckCircle size={13} /> Concluir </>
             )}
           </Btn>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -197,34 +215,32 @@ export default function Manutencoes() {
     { val: 'cancelado', label: 'Cancelados' },
   ];
 
+  // ── Desktop Table Columns ──────────────────────────────────────
+  const cols = ['Veículo', 'Motorista', 'Problema', 'Status', 'Abertura', 'Custo Est.', 'Ações'];
+
   return (
     <>
       <PageHeader
         title="Manutenções"
-        sub="Chamados e reparos"
+        sub="Chamados e reparos da frota"
         action={
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Btn variant="secondary" size="sm" onClick={load}>
+          <div style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
+            <Btn variant="secondary" size="sm" onClick={load} aria-label="Atualizar lista">
               <RefreshCw size={14} />
             </Btn>
-            <Btn
-              size="sm"
-              onClick={() => {
-                setForm({ id_veiculo: '', descricao_problema: '', custo_estimado: '' });
-                setErro('');
-                setModal(true);
-              }}
-            >
-              <Plus size={14} /> Abrir
+            <Btn size="sm" onClick={() => {
+              setForm({ id_veiculo: '', descricao_problema: '', custo_estimado: '' });
+              setErro('');
+              setModal(true);
+            }}>
+              <Plus size={14} /> Abrir chamado
             </Btn>
           </div>
         }
       />
 
       {/* Filtros */}
-      <div
-        style={{ display: 'flex', gap: 8, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}
-      >
+      <div style={{ display: 'flex', gap: 'var(--wf-space-2)', marginBottom: 'var(--wf-space-4)', overflowX: 'auto', paddingBottom: 'var(--wf-space-1)', flexWrap: 'wrap' }}>
         {FILTROS.map((f) => (
           <Btn
             key={f.val}
@@ -239,28 +255,51 @@ export default function Manutencoes() {
       </div>
 
       {loading ? (
-        <p style={{ textAlign: 'center', color: C.muted, padding: 40 }}>Carregando...</p>
+        <Loading text="Carregando manutenções..." />
       ) : manutencoes.length === 0 ? (
-        <Card style={{ textAlign: 'center', padding: '40px 24px' }}>
-          <Wrench size={32} color={C.muted} style={{ marginBottom: 12 }} />
-          <p style={{ margin: 0, color: C.muted }}>Nenhum chamado encontrado.</p>
-        </Card>
+        <EmptyState
+          icon={Wrench}
+          title="Nenhum chamado encontrado"
+          description={filtro ? `Tente remover o filtro "${FILTROS.find(f => f.val === filtro)?.label}"` : 'Abra o primeiro chamado quando um veículo precisar de reparo.'}
+        />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {manutencoes.map((m) => (
-            <ManutencaoCard key={m.id} m={m} onAtualizar={abrirModalStatus} />
-          ))}
-        </div>
+        <>
+          {/* Alert if there are pending maintenance */}
+          {manutencoes.some(m => m.status === 'pendente') && (
+            <Alert variant="warning" title={`${manutencoes.filter(m => m.status === 'pendente').length} chamado(s) pendente(s) aguardando início`} style={{ marginBottom: 'var(--wf-space-4)' }}>
+              Veículos parados não geram receita. Inicie os reparos o quanto antes.
+            </Alert>
+          )}
+
+          {/* Desktop Table */}
+          <div style={{ display: 'none' }} className="desktop-table">
+            <Table
+              cols={cols}
+              rows={manutencoes}
+              renderRow={(m) => ManutencaoRow({ m, onAtualizar: abrirModalStatus })}
+              empty="Nenhum chamado encontrado."
+            />
+          </div>
+
+          {/* Mobile Cards */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-3)' }} className="mobile-cards">
+            {manutencoes.map((m) => (
+              <ManutencaoCard key={m.id} m={m} onAtualizar={abrirModalStatus} />
+            ))}
+          </div>
+        </>
       )}
 
       {/* Modal abrir chamado */}
       {modal && (
         <Modal title="Abrir Chamado" onClose={() => setModal(false)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-4)' }}>
             <Select
               label="Veículo *"
+              id="veiculo-select"
               value={form.id_veiculo}
               onChange={(e) => setForm({ ...form, id_veiculo: e.target.value })}
+              error={erro && !form.id_veiculo ? 'Selecione um veículo' : undefined}
             >
               <option value="">
                 {veiculos.length === 0 ? 'Nenhum veículo disponível' : 'Selecione...'}
@@ -272,34 +311,21 @@ export default function Manutencoes() {
               ))}
             </Select>
             {veiculos.length === 0 && (
-              <p style={{ color: '#f59e0b', fontSize: 12, margin: 0 }}>
-                ⚠️ Todos os veículos já estão em manutenção.
-              </p>
+              <Alert variant="warning" title="Todos os veículos já estão em manutenção" style={{ margin: 0 }}>
+                Não é possível abrir novo chamado até que um veículo seja liberado.
+              </Alert>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 500, color: C.muted }}>
-                Descrição do Problema *
-              </label>
-              <textarea
-                value={form.descricao_problema}
-                onChange={(e) => setForm({ ...form, descricao_problema: e.target.value })}
-                placeholder="Descreva o problema em detalhes..."
-                rows={4}
-                style={{
-                  background: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: 8,
-                  padding: '9px 12px',
-                  color: C.text,
-                  fontSize: 13,
-                  outline: 'none',
-                  resize: 'vertical',
-                  fontFamily: 'DM Sans,sans-serif',
-                  width: '100%',
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
+
+            <Textarea
+              label="Descrição do Problema *"
+              id="problema-textarea"
+              value={form.descricao_problema}
+              onChange={(e) => setForm({ ...form, descricao_problema: e.target.value })}
+              placeholder="Descreva o problema em detalhes..."
+              rows={4}
+              error={erro && !form.descricao_problema ? 'Descreva o problema' : undefined}
+            />
+
             <Input
               label="Custo Estimado (R$)"
               type="number"
@@ -308,8 +334,10 @@ export default function Manutencoes() {
               onChange={(e) => setForm({ ...form, custo_estimado: e.target.value })}
               placeholder="Opcional"
             />
-            {erro && <p style={{ color: '#ef4444', fontSize: 13, margin: 0 }}>{erro}</p>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+
+            {erro && <Alert variant="danger" title="Erro ao salvar" style={{ margin: 0 }}>{erro}</Alert>}
+
+            <div style={{ display: 'flex', gap: 'var(--wf-space-2)', justifyContent: 'flex-end' }}>
               <Btn variant="secondary" onClick={() => setModal(false)}>
                 Cancelar
               </Btn>
@@ -327,24 +355,26 @@ export default function Manutencoes() {
           title={`${modalStatus.marca} ${modalStatus.modelo}`}
           onClose={() => setModalStatus(null)}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ background: 'rgba(255,255,255,.04)', borderRadius: 8, padding: 12 }}>
-              <p style={{ margin: '0 0 4px', fontSize: 12, color: C.muted }}>Problema:</p>
-              <p style={{ margin: 0, fontSize: 13, color: C.text }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-4)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 'var(--wf-radius-lg)', padding: 'var(--wf-space-3)' }}>
+              <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)' }}>
+                Problema:
+              </p>
+              <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-text)' }}>
                 {modalStatus.descricao_problema}
               </p>
             </div>
+
             <Select
               label="Novo Status"
               value={formStatus.status}
               onChange={(e) => setFormStatus({ ...formStatus, status: e.target.value })}
             >
-              {modalStatus.status === 'pendente' && (
-                <option value="em_andamento">Em Andamento</option>
-              )}
+              {modalStatus.status === 'pendente' && <option value="em_andamento">Em Andamento</option>}
               {modalStatus.status !== 'concluido' && <option value="concluido">Concluído</option>}
               {modalStatus.status !== 'cancelado' && <option value="cancelado">Cancelado</option>}
             </Select>
+
             <Input
               label="Custo Real (R$)"
               type="number"
@@ -352,21 +382,14 @@ export default function Manutencoes() {
               value={formStatus.custo_estimado}
               onChange={(e) => setFormStatus({ ...formStatus, custo_estimado: e.target.value })}
             />
+
             {formStatus.status === 'concluido' && (
-              <div
-                style={{
-                  background: 'rgba(34,197,94,.08)',
-                  border: '1px solid rgba(34,197,94,.2)',
-                  borderRadius: 8,
-                  padding: 12,
-                }}
-              >
-                <p style={{ margin: 0, fontSize: 12, color: '#4ade80' }}>
-                  ✅ Motorista será notificado via WhatsApp.
-                </p>
-              </div>
+              <Alert variant="success" title="Motorista será notificado via WhatsApp" style={{ margin: 0 }}>
+                Ao concluir, o motorista receberá aviso automático para retirar o veículo.
+              </Alert>
             )}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+
+            <div style={{ display: 'flex', gap: 'var(--wf-space-2)', justifyContent: 'flex-end' }}>
               <Btn variant="secondary" onClick={() => setModalStatus(null)}>
                 Cancelar
               </Btn>
@@ -377,6 +400,17 @@ export default function Manutencoes() {
           </div>
         </Modal>
       )}
+
+      <style>{`
+        @media (min-width: 769px) {
+          .desktop-table { display: block !important; }
+          .mobile-cards { display: none !important; }
+        }
+        @media (max-width: 768px) {
+          .desktop-table { display: none !important; }
+          .mobile-cards { display: flex !important; }
+        }
+      `}</style>
     </>
   );
 }

@@ -2,15 +2,11 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 15000,
+  withCredentials: true,
 });
 
-// Interceptor para adicionar o token JWT em todas as requisições
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
     return config;
   },
   (error) => Promise.reject(error),
@@ -24,8 +20,6 @@ api.interceptors.response.use(
     const isLoginRequest = err.config?.url?.includes('/auth/login');
     const isLoginPage = window.location.pathname.startsWith('/login');
     if (err.response?.status === 401 && !isLoginRequest && !isLoginPage) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
       window.location.href = '/login';
     }
     throw new Error(err.response?.data?.error || err.message);
@@ -35,6 +29,8 @@ api.interceptors.response.use(
 export default {
   // ── Autenticação ──────────────────────────────────────────
   login: (username, password) => api.post('/auth/login', { username, password }),
+  me: () => api.get('/auth/me'),
+  logout: () => api.post('/auth/logout'),
 
   // ── Dashboard ─────────────────────────────────────────────
   getDashboard: () => api.get('/dashboard/resumo'),
@@ -45,7 +41,23 @@ export default {
   getVeiculos: (params) => api.get('/veiculos', { params }),
   getVeiculo: (id) => api.get('/veiculos/' + id),
   criarVeiculo: (data) => api.post('/veiculos', data),
-  atualizarVeiculo: (id, data) => api.put('/veiculos/' + id, data),
+  atualizarVeiculo: (id, data) =>
+    api.put(
+      '/veiculos/' + id,
+      Object.fromEntries(
+        [
+          'marca',
+          'modelo',
+          'placa',
+          'ano',
+          'cor',
+          'quilometragem',
+          'status',
+          'valor_semanal',
+          'valor_mensal',
+        ].map((key) => [key, data[key]]),
+      ),
+    ),
   deletarVeiculo: (id) => api.delete('/veiculos/' + id),
   // FIX: nova função que busca apenas veículos disponíveis para abrir chamado
   getVeiculosParaManutencao: () =>
@@ -55,7 +67,13 @@ export default {
   getMotoristas: (search) => api.get('/motoristas', { params: { search } }),
   getMotorista: (id) => api.get('/motoristas/' + id),
   criarMotorista: (data) => api.post('/motoristas', data),
-  atualizarMotorista: (id, data) => api.put('/motoristas/' + id, data),
+  atualizarMotorista: (id, data) =>
+    api.put(
+      '/motoristas/' + id,
+      Object.fromEntries(
+        ['nome', 'whatsapp', 'cpf', 'cnh', 'endereco'].map((key) => [key, data[key]]),
+      ),
+    ),
   deletarMotorista: (id) => api.delete('/motoristas/' + id),
   getPagamentosMotorista: (id) => api.get('/motoristas/' + id + '/pagamentos'),
 
