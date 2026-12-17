@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./routes/auth');
 const veiculosRoutes = require('./routes/veiculos');
@@ -13,7 +14,7 @@ const manutencoesRoutes = require('./routes/manutencoes');
 const dashboardRoutes = require('./routes/dashboard');
 const webhookRoutes = require('./routes/webhook');
 
-const authMiddleware = require('./config/auth');
+const { authMiddleware } = require('./config/auth');
 const db = require('./config/database');
 
 const app = express();
@@ -21,23 +22,32 @@ app.set('trust proxy', 1); // Necessário para rate limiting em proxies (Vercel,
 const PORT = process.env.PORT || 3001;
 
 // ── Segurança ────────────────────────────────────────────────
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: false, // Desabilita CSP padrão para não quebrar frontend
+  crossOriginEmbedderPolicy: false,
+}));
+app.use(cookieParser());
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:4173',
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Permite chamadas mesma origem, localhost, previews e domínio configurado
-      if (
-        !origin ||
-        /^http:\/\/localhost(:\d+)?$/.test(origin) ||
-        /\.e2b\.app$/.test(origin) ||
-        origin === process.env.FRONTEND_URL
-      ) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Garante acessibilidade no modo de pré-visualização
+      if (!origin) return callback(null, true); // Same-origin / curl
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      // Permite previews Vercel/Netlify
+      if (/\.vercel\.app$/.test(origin) || /\.netlify\.app$/.test(origin) || /\.e2b\.app$/.test(origin)) {
+        return callback(null, true);
       }
+      return callback(new Error('Origem não permitida pelo CORS'), false);
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Secret'],
   }),
 );
 

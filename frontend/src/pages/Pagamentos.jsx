@@ -1,3 +1,7 @@
+import { ConfirmDialog } from '../components/ui/FormModal.jsx';
+import { formatCurrency as fmtVal } from '../formatters.js';
+import RecordList from '../components/ui/RecordList.jsx';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { RefreshCw, Link2, CheckCircle, CreditCard } from 'lucide-react';
 import {
@@ -5,94 +9,44 @@ import {
   Card,
   Badge,
   Btn,
-  Table,
   StatCard,
   Loading,
   EmptyState,
-  C_THEME as C,
+  Alert,
 } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 import dayjs from 'dayjs';
 
 const fmtData = (d) => (d ? dayjs(d).format('DD/MM/YYYY HH:mm') : '—');
-const fmtVal = (v) => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
+const methods = {
+  pix: 'Pix',
+  credit_card: 'Cartão de crédito',
+  debit_card: 'Cartão de débito',
+  boleto: 'Boleto',
+};
+const method = (value) => methods[value] || value || '—';
 
-// ── Desktop Row Component ────────────────────────────────────────
-function PagamentoRow({ p, onCopiarLink, onAprovarDemo }) {
-  return [
-    <div key="motorista" style={{ display: 'flex', alignItems: 'center', gap: 'var(--wf-space-3)' }}>
-      <span style={{ fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}>{p.motorista_nome}</span>
-      <span style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)', fontFamily: 'var(--wf-font-mono)' }}>{p.placa}</span>
-    </div>,
-    <div key="plano" style={{ display: 'flex', alignItems: 'center', gap: 'var(--wf-space-2)' }}>
-      <Badge status={p.tipo_plano} />
-    </div>,
-    <div key="metodo" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)' }}>
-      {p.metodo_pagamento || '—'}
-    </div>,
-    <strong key="valor" style={{ color: p.status === 'aprovado' ? 'var(--wf-success-strong)' : 'var(--wf-text)', fontSize: 'var(--wf-font-size-base)' }}>
-      {fmtVal(p.valor)}
-    </strong>,
-    <div key="status" style={{ display: 'flex', alignItems: 'center', gap: 'var(--wf-space-2)' }}>
-      <Badge status={p.status} />
-    </div>,
-    <span key="data" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>
-      {fmtData(p.data_pagamento || p.data_criacao)}
-    </span>,
-    <div key="actions" style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
-      {p.status === 'pendente' && (
-        <>
-          <Btn size="sm" variant="secondary" onClick={() => onCopiarLink(p)} aria-label={`Gerar link para ${p.motorista_nome}`}>
-            <Link2 size={14} /> Link
-          </Btn>
-          <Btn size="sm" variant="primary" onClick={() => onAprovarDemo(p)} aria-label={`Aprovar pagamento de ${p.motorista_nome}`}>
-            <CheckCircle size={14} /> Aprovar
-          </Btn>
-        </>
-      )}
-    </div>,
-  ];
-}
-
-// ── Mobile Card Component ────────────────────────────────────────
-function PagamentoCard({ p, onCopiarLink, onAprovarDemo }) {
+function PaymentActions({ payment, onCopy, onApprove }) {
+  if (payment.status !== 'pendente') return null;
   return (
-    <Card style={{ padding: 'var(--wf-space-4)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
-        <div style={{ minWidth: 0 }}>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontWeight: 'var(--wf-font-weight-semibold)', fontSize: 'var(--wf-font-size-lg)', color: 'var(--wf-text)' }}>
-            {p.motorista_nome}
-          </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>
-            {p.placa} · {p.metodo_pagamento || '—'}
-          </p>
-        </div>
-        <strong style={{ fontSize: 'var(--wf-font-size-xl)', fontWeight: 'var(--wf-font-weight-bold)', color: p.status === 'aprovado' ? 'var(--wf-success-strong)' : 'var(--wf-text)', flexShrink: 0 }}>
-          {fmtVal(p.valor)}
-        </strong>
-      </div>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--wf-space-2)', marginBottom: 'var(--wf-space-3)' }}>
-        <Badge status={p.tipo_plano} />
-        <Badge status={p.status} />
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--wf-space-2)' }}>
-        <span style={{ fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted)' }}>
-          {fmtData(p.data_pagamento || p.data_criacao)}
-        </span>
-        {p.status === 'pendente' && (
-          <div style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
-            <Btn size="sm" variant="secondary" onClick={() => onCopiarLink(p)}>
-              <Link2 size={13} /> Gerar Link
-            </Btn>
-            <Btn size="sm" variant="primary" onClick={() => onAprovarDemo(p)}>
-              <CheckCircle size={13} /> Aprovar (Demo)
-            </Btn>
-          </div>
-        )}
-      </div>
-    </Card>
+    <div className="row-actions">
+      <Btn
+        size="sm"
+        variant="secondary"
+        onClick={onCopy}
+        aria-label={`Gerar link para ${payment.motorista_nome}`}
+      >
+        <Link2 size={15} aria-hidden="true" /> Gerar link
+      </Btn>
+      <Btn
+        size="sm"
+        variant="secondary"
+        onClick={onApprove}
+        aria-label={`Aprovar pagamento de ${payment.motorista_nome} (demonstração)`}
+      >
+        <CheckCircle size={15} aria-hidden="true" /> Aprovar
+      </Btn>
+    </div>
   );
 }
 
@@ -100,39 +54,53 @@ export default function Pagamentos() {
   const [pagamentos, setPagamentos] = useState([]);
   const [financeiro, setFinanceiro] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [confirmation, setConfirmation] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [filtro, setFiltro] = useState('');
+  const [params, setParams] = useSearchParams();
+  const recordId = params.get('registro');
+  const displayed = recordId ? pagamentos.filter(({ id }) => String(id) === recordId) : pagamentos;
 
   const load = () => {
+    setLoadError(false);
     setLoading(true);
     Promise.all([api.getPagamentos(filtro ? { status: filtro } : {}), api.getFinanceiro()])
       .then(([p, f]) => {
         setPagamentos(Array.isArray(p) ? p : []);
         setFinanceiro(f.resumo);
       })
-      .catch(console.error)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   };
   useEffect(load, [filtro]);
 
   const copiarLink = async (p) => {
+    setFeedback(null);
     try {
       const link = await api.gerarLink(p.id_locacao);
-      navigator.clipboard.writeText(link.checkout_url);
-      alert('Link copiado!');
+      await navigator.clipboard.writeText(link.checkout_url);
+      setFeedback({ variant: 'success', title: 'Link de pagamento copiado' });
     } catch (e) {
-      alert(e.message);
+      setFeedback({
+        variant: 'danger',
+        title: 'Não foi possível copiar o link',
+        message: e.message,
+      });
     }
   };
 
-  const aprovarDemo = async (p) => {
-    if (!confirm(`Aprovar pagamento pendente de ${fmtVal(p.valor)} de ${p.motorista_nome} (Modo Teste)?`)) return;
-    try {
-      await api.aprovarPagamentoDemo(p.id);
-      load();
-    } catch (e) {
-      alert(e.message);
-    }
-  };
+  const aprovarDemo = (p) =>
+    setConfirmation({
+      title: 'Aprovar pagamento em modo de teste?',
+      details: `Confirme a aprovação de ${fmtVal(p.valor)} para ${p.motorista_nome}.`,
+      label: 'Aprovar em teste',
+      variant: 'primary',
+      onConfirm: async () => {
+        await api.aprovarPagamentoDemo(p.id);
+        load();
+      },
+    });
 
   const FILTROS = [
     { val: '', label: 'Todos' },
@@ -143,7 +111,10 @@ export default function Pagamentos() {
   ];
 
   // ── Desktop Table Columns ──────────────────────────────────────
-  const cols = ['Motorista', 'Plano', 'Método', 'Valor', 'Status', 'Data', 'Ações'];
+  const cols = ['Motorista e veículo', 'Valor', 'Status', 'Plano', 'Método', 'Data', 'Ações'];
+  const actions = (p) => (
+    <PaymentActions payment={p} onCopy={() => copiarLink(p)} onApprove={() => aprovarDemo(p)} />
+  );
 
   return (
     <>
@@ -157,23 +128,70 @@ export default function Pagamentos() {
         }
       />
 
+      {feedback && (
+        <div className="page-feedback">
+          <Alert variant={feedback.variant} title={feedback.title}>
+            {feedback.message}
+          </Alert>
+        </div>
+      )}
+
       {/* Stats financeiros — 2 col mobile, 4 desktop */}
       {financeiro && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-5)' }} className="pay-stats">
-          <StatCard label="Recebido (mês)" value={fmtVal(financeiro.total_recebido)} icon={CreditCard} color="var(--wf-success)" />
-          <StatCard label="Pendente" value={fmtVal(financeiro.total_pendente)} icon={CreditCard} color="var(--wf-warning)" />
-          <StatCard label="Aprovados" value={financeiro.qtd_aprovados} icon={CheckCircle} color="var(--wf-success)" />
-          <StatCard label="Pendentes" value={financeiro.qtd_pendentes} icon={CreditCard} color="var(--wf-warning)" />
+        <div className="stat-strip">
+          <StatCard
+            label="Recebido (mês)"
+            value={fmtVal(financeiro.total_recebido)}
+            icon={CreditCard}
+            color="var(--wf-success)"
+          />
+          <StatCard
+            label="Pendente"
+            value={fmtVal(financeiro.total_pendente)}
+            icon={CreditCard}
+            color="var(--wf-warning)"
+          />
+          <StatCard
+            label="Aprovados"
+            value={financeiro.qtd_aprovados}
+            icon={CheckCircle}
+            color="var(--wf-success)"
+          />
+          <StatCard
+            label="Pendentes"
+            value={financeiro.qtd_pendentes}
+            icon={CreditCard}
+            color="var(--wf-warning)"
+          />
         </div>
       )}
 
       {/* Filtros */}
-      <div style={{ display: 'flex', gap: 'var(--wf-space-2)', marginBottom: 'var(--wf-space-4)', overflowX: 'auto', paddingBottom: 'var(--wf-space-1)', flexWrap: 'wrap' }}>
+      {recordId && (
+        <Alert
+          variant="info"
+          title={'Registro #' + recordId}
+          action={
+            <Btn
+              variant="secondary"
+              onClick={() => {
+                setParams({});
+                setFiltro('');
+              }}
+            >
+              Ver todos os registros
+            </Btn>
+          }
+        />
+      )}
+      <div className="filters" role="group" aria-label="Filtrar por status">
         {FILTROS.map((f) => (
           <Btn
             key={f.val}
             size="sm"
-            variant={filtro === f.val ? 'primary' : 'secondary'}
+            variant="ghost"
+            className="filter-button"
+            aria-pressed={filtro === f.val}
             onClick={() => setFiltro(f.val)}
             style={{ flexShrink: 0 }}
           >
@@ -184,41 +202,90 @@ export default function Pagamentos() {
 
       {loading ? (
         <Loading text="Carregando pagamentos..." />
-      ) : pagamentos.length === 0 ? (
-        <EmptyState icon={CreditCard} title="Nenhum pagamento encontrado" description={filtro ? `Tente remover o filtro "${FILTROS.find(f => f.val === filtro)?.label}"` : 'Registre uma locação para gerar o primeiro pagamento.'} />
+      ) : loadError ? (
+        <Alert
+          variant="danger"
+          title="Não foi possível carregar os pagamentos"
+          action={
+            <Btn variant="secondary" onClick={load}>
+              Tentar novamente
+            </Btn>
+          }
+        />
+      ) : displayed.length === 0 ? (
+        <EmptyState
+          icon={CreditCard}
+          title="Nenhum pagamento encontrado"
+          description={
+            filtro
+              ? `Tente remover o filtro "${FILTROS.find((f) => f.val === filtro)?.label}"`
+              : 'Registre uma locação para gerar o primeiro pagamento.'
+          }
+        />
       ) : (
-        <>
-          {/* Desktop Table */}
-          <div style={{ display: 'none' }} className="desktop-table">
-            <Table
-              cols={cols}
-              rows={pagamentos}
-              renderRow={(p) => PagamentoRow({ p, onCopiarLink: copiarLink, onAprovarDemo: aprovarDemo })}
-              empty="Nenhum pagamento encontrado."
-            />
-          </div>
-
-          {/* Mobile Cards */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-3)' }} className="mobile-cards">
-            {pagamentos.map((p, i) => (
-              <PagamentoCard key={p.id || i} p={p} onCopiarLink={copiarLink} onAprovarDemo={aprovarDemo} />
-            ))}
-          </div>
-        </>
+        <RecordList
+          key={filtro + ':' + recordId}
+          label="Pagamentos"
+          cols={cols}
+          rows={displayed}
+          sortValues={[
+            (p) => p.motorista_nome,
+            (p) => Number(p.valor),
+            (p) => p.status,
+            (p) => p.tipo_plano,
+            (p) => p.metodo_pagamento,
+            (p) => p.data_pagamento ?? p.data_criacao,
+          ]}
+          renderRow={(p) => [
+            <div key="motorista" className="record-id">
+              <strong>{p.motorista_nome}</strong>
+              <span className="plate">{p.placa}</span>
+            </div>,
+            <strong key="valor" className="numeric">
+              {fmtVal(p.valor)}
+            </strong>,
+            <Badge key="status" status={p.status} />,
+            <Badge key="plano" status={p.tipo_plano} />,
+            method(p.metodo_pagamento),
+            <span key="data" className="muted numeric">
+              {fmtData(p.data_pagamento || p.data_criacao)}
+            </span>,
+            actions(p),
+          ]}
+          renderCard={(p) => (
+            <Card key={p.id} className="record-card">
+              <div className="record-top">
+                <div className="record-id">
+                  <strong>{p.motorista_nome}</strong>
+                  <span className="plate">{p.placa}</span>
+                </div>
+                <Badge status={p.status} />
+              </div>
+              <strong className="numeric">{fmtVal(p.valor)}</strong>
+              <dl className="record-detail">
+                <div>
+                  <dt className="record-label">Plano</dt>
+                  <dd>
+                    <Badge status={p.tipo_plano} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="record-label">Método</dt>
+                  <dd>{method(p.metodo_pagamento)}</dd>
+                </div>
+                <div>
+                  <dt className="record-label">Data</dt>
+                  <dd className="numeric">{fmtData(p.data_pagamento || p.data_criacao)}</dd>
+                </div>
+              </dl>
+              {actions(p)}
+            </Card>
+          )}
+        />
       )}
-
-      <style>{`
-        @media (min-width: 769px) {
-          .desktop-table { display: block !important; }
-          .mobile-cards { display: none !important; }
-          .pay-stats { grid-template-columns: repeat(4, 1fr) !important; }
-        }
-        @media (max-width: 768px) {
-          .desktop-table { display: none !important; }
-          .mobile-cards { display: flex !important; }
-          .pay-stats { grid-template-columns: repeat(2, 1fr) !important; }
-        }
-      `}</style>
+      {confirmation && (
+        <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      )}
     </>
   );
 }

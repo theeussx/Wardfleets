@@ -72,3 +72,26 @@ CREATE TABLE IF NOT EXISTS manutencoes (
     data_conclusao DATETIME,
     FOREIGN KEY (id_veiculo) REFERENCES veiculos(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Blacklist de Tokens (persistente, survive restart)
+CREATE TABLE IF NOT EXISTS token_blacklist (
+    token_hash CHAR(64) PRIMARY KEY,
+    expires_at BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET @token_blacklist_index_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'token_blacklist'
+      AND index_name = 'idx_token_blacklist_expires'
+);
+SET @token_blacklist_index_sql = IF(
+    @token_blacklist_index_exists = 0,
+    'CREATE INDEX idx_token_blacklist_expires ON token_blacklist (expires_at)',
+    'SELECT 1'
+);
+PREPARE token_blacklist_index_stmt FROM @token_blacklist_index_sql;
+EXECUTE token_blacklist_index_stmt;
+DEALLOCATE PREPARE token_blacklist_index_stmt;

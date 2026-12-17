@@ -1,36 +1,93 @@
 import axios from 'axios';
+
+const TOKEN_KEY = 'wf_access_token';
+
+function getAccessToken() {
+  return sessionStorage.getItem(TOKEN_KEY);
+}
+
+function setAccessToken(token) {
+  if (token) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+function clearAuth() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem('user');
+}
+
+let refreshPromise;
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 15000,
   withCredentials: true,
 });
 
-api.interceptors.request.use(
-  (config) => {
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
+const sessionActions = ['/auth/login', '/auth/logout', '/auth/refresh'];
 
-// Interceptor para lidar com erros de autenticação
+api.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token && config.url !== '/auth/login' && config.url !== '/auth/refresh') {
+    config.headers.Authorization = 'Bearer ' + token;
+  }
+  return config;
+});
+
+function refreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post('/auth/refresh')
+      .then(({ accessToken }) => setAccessToken(accessToken))
+      .finally(() => {
+        refreshPromise = undefined;
+      });
+  }
+  return refreshPromise;
+}
+
 api.interceptors.response.use(
-  (res) => res.data,
-  (err) => {
-    // Só redireciona para login se o erro 401 não for na própria rota de login ou página de login
-    const isLoginRequest = err.config?.url?.includes('/auth/login');
-    const isLoginPage = window.location.pathname.startsWith('/login');
-    if (err.response?.status === 401 && !isLoginRequest && !isLoginPage) {
-      window.location.href = '/login';
+  (response) => response.data,
+  async (error) => {
+    const request = error.config;
+    const status = error.response?.status;
+    if (status === 401 && request && !sessionActions.includes(request.url)) {
+      try {
+        if (request._retry) throw Object.assign(new Error('Sessão expirada.'), { status });
+        request._retry = true;
+        await refreshSession();
+      } catch (refreshError) {
+        if (refreshError.status === 401) {
+          clearAuth();
+          if (request.url !== '/auth/me') window.dispatchEvent(new Event('auth-expired'));
+        }
+        throw refreshError;
+      }
+      return api(request);
     }
-    throw new Error(err.response?.data?.error || err.message);
+    const message = error.response?.data?.error || error.message;
+    throw Object.assign(new Error(message), { status });
   },
 );
-
 export default {
   // ── Autenticação ──────────────────────────────────────────
-  login: (username, password) => api.post('/auth/login', { username, password }),
+  login: async (username, password) => {
+    const response = await api.post('/auth/login', { username, password });
+    if (response.accessToken) {
+      setAccessToken(response.accessToken);
+    }
+    return response;
+  },
+
   me: () => api.get('/auth/me'),
-  logout: () => api.post('/auth/logout'),
+
+  logout: async () => {
+    await api.post('/auth/logout');
+    clearAuth();
+  },
 
   // ── Dashboard ─────────────────────────────────────────────
   getDashboard: () => api.get('/dashboard/resumo'),
@@ -59,7 +116,6 @@ export default {
       ),
     ),
   deletarVeiculo: (id) => api.delete('/veiculos/' + id),
-  // FIX: nova função que busca apenas veículos disponíveis para abrir chamado
   getVeiculosParaManutencao: () =>
     api.get('/veiculos', { params: { excluir_status: 'manutencao' } }),
 

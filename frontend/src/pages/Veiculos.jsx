@@ -1,3 +1,8 @@
+import { FormModal, ConfirmDialog } from '../components/ui/FormModal.jsx';
+import { formatCurrency as fmt } from '../formatters.js';
+import RecordList from '../components/ui/RecordList.jsx';
+import { Link } from 'react-router-dom';
+import { useRecordAction } from '../components/ui/useRecordAction.js';
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Car, AlertTriangle } from 'lucide-react';
 import {
@@ -5,15 +10,12 @@ import {
   Card,
   Badge,
   Btn,
-  Table,
-  Modal,
   Input,
   Select,
   Loading,
   EmptyState,
   Alert,
   StatCard,
-  C_THEME as C,
 } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 
@@ -28,26 +30,52 @@ const EMPTY = {
   valor_mensal: '',
   status: 'disponivel',
 };
-const fmt = (v) => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
 
 // ── Desktop Row Component ────────────────────────────────────────
 function VeiculoRow({ v, onEdit, onDelete }) {
   return [
-    <div key="veiculo" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}>
-      <p style={{ margin: 0, fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}>
-        {v.marca} {v.modelo}
+    <div
+      key="veiculo"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}
+    >
+      <p
+        style={{ margin: 0, fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}
+      >
+        <Link to={'/veiculos/' + v.id}>
+          {v.marca} {v.modelo}
+        </Link>
       </p>
-      <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)', fontFamily: 'var(--wf-font-mono)' }}>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 'var(--wf-font-size-sm)',
+          color: 'var(--wf-muted)',
+          fontFamily: 'var(--wf-font-mono)',
+        }}
+      >
         {v.placa} · {v.ano}
       </p>
     </div>,
-    <div key="cor" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)' }}>
+    <div
+      key="cor"
+      style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)' }}
+    >
       {v.cor || '—'}
     </div>,
-    <div key="km" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)', fontFamily: 'var(--wf-font-mono)' }}>
+    <div
+      key="km"
+      style={{
+        fontSize: 'var(--wf-font-size-sm)',
+        color: 'var(--wf-text-secondary)',
+        fontFamily: 'var(--wf-font-mono)',
+      }}
+    >
       {parseInt(v.quilometragem || 0).toLocaleString('pt-BR')} km
     </div>,
-    <div key="valores" style={{ display: 'flex', gap: 'var(--wf-space-3)', fontSize: 'var(--wf-font-size-sm)' }}>
+    <div
+      key="valores"
+      style={{ display: 'flex', gap: 'var(--wf-space-3)', fontSize: 'var(--wf-font-size-sm)' }}
+    >
       <span style={{ color: 'var(--wf-success-strong)' }}>Sem: {fmt(v.valor_semanal)}</span>
       <span style={{ color: 'var(--wf-info-strong)' }}>Men: {fmt(v.valor_mensal)}</span>
     </div>,
@@ -55,10 +83,20 @@ function VeiculoRow({ v, onEdit, onDelete }) {
       <Badge status={v.status} />
     </div>,
     <div key="actions" style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
-      <Btn size="sm" variant="secondary" onClick={() => onEdit(v)} aria-label={`Editar ${v.marca} ${v.modelo}`}>
+      <Btn
+        size="sm"
+        variant="secondary"
+        onClick={() => onEdit(v)}
+        aria-label={`Editar ${v.marca} ${v.modelo}`}
+      >
         <Pencil size={13} />
       </Btn>
-      <Btn size="sm" variant="danger" onClick={() => onDelete(v)} aria-label={`Excluir ${v.marca} ${v.modelo}`}>
+      <Btn
+        size="sm"
+        variant="danger"
+        onClick={() => onDelete(v)}
+        aria-label={`Excluir ${v.marca} ${v.modelo}`}
+      >
         <Trash2 size={13} />
       </Btn>
     </div>,
@@ -69,40 +107,116 @@ function VeiculoRow({ v, onEdit, onDelete }) {
 function VeiculoCard({ v, onEdit, onDelete }) {
   return (
     <Card style={{ padding: 'var(--wf-space-4)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 'var(--wf-space-3)',
+          marginBottom: 'var(--wf-space-3)',
+        }}
+      >
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontWeight: 'var(--wf-font-weight-semibold)', fontSize: 'var(--wf-font-size-lg)', color: 'var(--wf-text)' }}>
-            {v.marca} {v.modelo}
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              fontSize: 'var(--wf-font-size-lg)',
+              color: 'var(--wf-text)',
+            }}
+          >
+            <Link to={'/veiculos/' + v.id}>
+              {v.marca} {v.modelo}
+            </Link>
           </p>
-          <p style={{ margin: 0, fontFamily: 'var(--wf-font-mono)', fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: 'var(--wf-font-mono)',
+              fontSize: 'var(--wf-font-size-sm)',
+              color: 'var(--wf-muted)',
+            }}
+          >
             {v.placa} · {v.ano}
           </p>
         </div>
         <Badge status={v.status} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr 1fr',
+          gap: 'var(--wf-space-3)',
+          marginBottom: 'var(--wf-space-3)',
+        }}
+      >
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             Semanal
           </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-success-strong)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 'var(--wf-font-size-base)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              color: 'var(--wf-success-strong)',
+            }}
+          >
             {fmt(v.valor_semanal)}
           </p>
         </div>
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             Mensal
           </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-info-strong)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 'var(--wf-font-size-base)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              color: 'var(--wf-info-strong)',
+            }}
+          >
             {fmt(v.valor_mensal)}
           </p>
         </div>
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             KM
           </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-text)', fontFamily: 'var(--wf-font-mono)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 'var(--wf-font-size-base)',
+              color: 'var(--wf-text)',
+              fontFamily: 'var(--wf-font-mono)',
+            }}
+          >
             {parseInt(v.quilometragem || 0).toLocaleString('pt-BR')}
           </p>
         </div>
@@ -123,6 +237,8 @@ function VeiculoCard({ v, onEdit, onDelete }) {
 export default function Veiculos() {
   const [veiculos, setVeiculos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmation, setConfirmation] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -130,11 +246,12 @@ export default function Veiculos() {
   const [filtro, setFiltro] = useState('');
 
   const load = () => {
+    setLoadError(false);
     setLoading(true);
     api
       .getVeiculos()
       .then((v) => setVeiculos(Array.isArray(v) ? v : []))
-      .catch(console.error)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
@@ -144,6 +261,7 @@ export default function Veiculos() {
     setErro('');
     setModal(v ? 'edit' : 'create');
   };
+  useRecordAction({ records: veiculos, loading, onCreate: abrir, onEdit: abrir });
   const fechar = () => {
     setModal(null);
     setErro('');
@@ -202,26 +320,28 @@ export default function Veiculos() {
     }
   };
 
-  const excluir = async (v) => {
-    if (!confirm(`Excluir ${v.marca} ${v.modelo}?`)) return;
-    try {
-      await api.deletarVeiculo(v.id);
-      load();
-    } catch (e) {
-      alert(e.message);
-    }
-  };
+  const excluir = (v) =>
+    setConfirmation({
+      title: 'Excluir veículo?',
+      details: `O cadastro de ${v.marca} ${v.modelo} (${v.placa}) será removido da frota.`,
+      label: 'Excluir veículo',
+      variant: 'danger',
+      onConfirm: async () => {
+        await api.deletarVeiculo(v.id);
+        load();
+      },
+    });
 
   const exibidos = veiculos.filter(
-    (v) => !filtro || `${v.marca} ${v.modelo} ${v.placa}`.toLowerCase().includes(filtro.toLowerCase()),
+    (v) =>
+      !filtro || `${v.marca} ${v.modelo} ${v.placa}`.toLowerCase().includes(filtro.toLowerCase()),
   );
 
   // Stats
   const total = veiculos.length;
-  const disponiveis = veiculos.filter(v => v.status === 'disponivel').length;
-  const alugados = veiculos.filter(v => v.status === 'alugado').length;
-  const manutencao = veiculos.filter(v => v.status === 'manutencao').length;
-  const reservados = veiculos.filter(v => v.status === 'reservado').length;
+  const disponiveis = veiculos.filter((v) => v.status === 'disponivel').length;
+  const alugados = veiculos.filter((v) => v.status === 'alugado').length;
+  const manutencao = veiculos.filter((v) => v.status === 'manutencao').length;
 
   // ── Desktop Table Columns ──────────────────────────────────────
   const cols = ['Veículo', 'Cor', 'Quilometragem', 'Valores (Sem/Men)', 'Status', 'Ações'];
@@ -230,7 +350,7 @@ export default function Veiculos() {
     <>
       <PageHeader
         title="Veículos"
-        sub={`${total} veículo(s) cadastrado(s)`}
+        sub={loading || loadError ? undefined : `${total} veículo(s) cadastrado(s)`}
         action={
           <div style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
             <Btn variant="secondary" size="sm" onClick={load} aria-label="Atualizar lista">
@@ -244,12 +364,32 @@ export default function Veiculos() {
       />
 
       {/* Stats row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-4)' }} className="veiculo-stats">
-        <StatCard label="Total" value={total} icon={Car} color="var(--wf-brand-primary)" />
-        <StatCard label="Disponíveis" value={disponiveis} icon={Car} color="var(--wf-success)" sub="Prontos para alugar" />
-        <StatCard label="Alugados" value={alugados} icon={Car} color="var(--wf-info)" sub="Em locação ativa" />
-        <StatCard label="Manutenção" value={manutencao} icon={AlertTriangle} color="var(--wf-warning)" sub="Aguardando reparo" />
-      </div>
+      {!loading && !loadError && (
+        <div className="stat-strip">
+          <StatCard label="Total" value={total} icon={Car} color="var(--wf-brand-primary)" />
+          <StatCard
+            label="Disponíveis"
+            value={disponiveis}
+            icon={Car}
+            color="var(--wf-success)"
+            sub="Prontos para alugar"
+          />
+          <StatCard
+            label="Alugados"
+            value={alugados}
+            icon={Car}
+            color="var(--wf-info)"
+            sub="Em locação ativa"
+          />
+          <StatCard
+            label="Manutenção"
+            value={manutencao}
+            icon={AlertTriangle}
+            color="var(--wf-warning)"
+            sub="Aguardando reparo"
+          />
+        </div>
+      )}
 
       {/* Busca */}
       <div style={{ marginBottom: 'var(--wf-space-4)' }}>
@@ -257,55 +397,62 @@ export default function Veiculos() {
           placeholder="Buscar marca, modelo ou placa..."
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
-          style={{
-            background: 'var(--wf-surface-sunken)',
-            border: '1px solid var(--wf-border-strong)',
-            borderRadius: 'var(--wf-radius-lg)',
-            padding: '10px 14px',
-            color: 'var(--wf-text)',
-            fontSize: 'var(--wf-font-size-base)',
-            width: '100%',
-            outline: 'none',
-            fontFamily: 'var(--wf-font-body)',
-            boxSizing: 'border-box',
-          }}
+          className="field-control"
           aria-label="Buscar veículos"
         />
       </div>
 
       {loading ? (
         <Loading text="Carregando veículos..." />
+      ) : loadError ? (
+        <Alert
+          variant="danger"
+          title="Não foi possível carregar os veículos"
+          action={
+            <Btn variant="secondary" onClick={load}>
+              Tentar novamente
+            </Btn>
+          }
+        />
       ) : exibidos.length === 0 ? (
         <EmptyState
           icon={Car}
           title="Nenhum veículo encontrado"
-          description={filtro ? 'Tente alterar os termos da busca.' : 'Cadastre o primeiro veículo para começar a operação.'}
+          description={
+            filtro
+              ? 'Tente alterar os termos da busca.'
+              : 'Cadastre o primeiro veículo para começar a operação.'
+          }
         />
       ) : (
-        <>
-          {/* Desktop Table */}
-          <div style={{ display: 'none' }} className="desktop-table">
-            <Table
-              cols={cols}
-              rows={exibidos}
-              renderRow={(v) => VeiculoRow({ v, onEdit: abrir, onDelete: excluir })}
-              empty="Nenhum veículo encontrado."
-            />
-          </div>
-
-          {/* Mobile Cards */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-3)' }} className="mobile-cards">
-            {exibidos.map((v) => (
-              <VeiculoCard key={v.id} v={v} onEdit={abrir} onDelete={excluir} />
-            ))}
-          </div>
-        </>
+        <RecordList
+          key={filtro}
+          label="Veículos"
+          cols={cols}
+          rows={exibidos}
+          sortValues={[
+            (v) => v.marca + ' ' + v.modelo,
+            (v) => v.cor,
+            (v) => Number(v.quilometragem),
+            (v) => Number(v.valor_semanal),
+            (v) => v.status,
+          ]}
+          renderRow={(v) => VeiculoRow({ v, onEdit: abrir, onDelete: excluir })}
+          renderCard={(v) => <VeiculoCard key={v.id} v={v} onEdit={abrir} onDelete={excluir} />}
+        />
       )}
 
       {modal && (
-        <Modal title={modal === 'create' ? 'Novo Veículo' : 'Editar Veículo'} onClose={fechar}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-4)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--wf-space-3)' }}>
+        <FormModal
+          title={modal === 'create' ? 'Novo veículo' : 'Editar veículo'}
+          onClose={fechar}
+          onSubmit={salvar}
+          submitLabel="Salvar cadastro"
+          pending={saving}
+          placement="form"
+        >
+          <div className="modal-fields">
+            <div className="modal-field-row">
               <Input
                 label="Marca *"
                 value={form.marca}
@@ -321,17 +468,19 @@ export default function Veiculos() {
                 maxLength={100}
               />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--wf-space-3)' }}>
+            <div className="modal-field-row">
               <Input
                 label="Placa *"
                 value={form.placa}
-                onChange={(e) => setForm({
-                  ...form,
-                  placa: e.target.value
-                    .replace(/[^a-z0-9]/gi, '')
-                    .toUpperCase()
-                    .slice(0, 7),
-                })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    placa: e.target.value
+                      .replace(/[^a-z0-9]/gi, '')
+                      .toUpperCase()
+                      .slice(0, 7),
+                  })
+                }
                 placeholder="ABC1D23"
                 maxLength={7}
                 pattern="[A-Z]{3}[0-9][A-Z0-9][0-9]{2}"
@@ -363,9 +512,9 @@ export default function Veiculos() {
               max={999999999}
               step={1}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--wf-space-3)' }}>
+            <div className="modal-field-row">
               <Input
-                label="Valor Semanal *"
+                label="Valor semanal *"
                 type="number"
                 step="0.01"
                 value={form.valor_semanal}
@@ -374,7 +523,7 @@ export default function Veiculos() {
                 max={99999999.99}
               />
               <Input
-                label="Valor Mensal *"
+                label="Valor mensal *"
                 type="number"
                 step="0.01"
                 value={form.valor_mensal}
@@ -395,31 +544,17 @@ export default function Veiculos() {
                 <option value="reservado">Reservado</option>
               </Select>
             )}
-            {erro && <Alert variant="danger" title="Erro ao salvar" style={{ margin: 0 }}>{erro}</Alert>}
-            <div style={{ display: 'flex', gap: 'var(--wf-space-2)', justifyContent: 'flex-end' }}>
-              <Btn variant="secondary" onClick={fechar}>
-                Cancelar
-              </Btn>
-              <Btn onClick={salvar} disabled={saving}>
-                {saving ? 'Salvando...' : 'Salvar'}
-              </Btn>
-            </div>
+            {erro && (
+              <Alert variant="danger" title="Erro ao salvar" style={{ margin: 0 }}>
+                {erro}
+              </Alert>
+            )}
           </div>
-        </Modal>
+        </FormModal>
       )}
-
-      <style>{`
-        @media (min-width: 769px) {
-          .desktop-table { display: block !important; }
-          .mobile-cards { display: none !important; }
-          .veiculo-stats { grid-template-columns: repeat(4, 1fr) !important; }
-        }
-        @media (max-width: 768px) {
-          .desktop-table { display: none !important; }
-          .mobile-cards { display: flex !important; }
-          .veiculo-stats { grid-template-columns: repeat(2, 1fr) !important; }
-        }
-      `}</style>
+      {confirmation && (
+        <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      )}
     </>
   );
 }

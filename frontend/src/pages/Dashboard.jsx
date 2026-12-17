@@ -1,4 +1,6 @@
+import { formatCurrency, numericValue } from '../formatters.js';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AreaChart,
   Area,
@@ -8,321 +10,475 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Car, Users, AlertTriangle, Wrench, TrendingUp, DollarSign, Target } from 'lucide-react';
-import {
-  Card,
-  Badge,
-  Alert,
-  Loading,
-  EmptyState,
-  FleetAvailability,
-  ProgressBar,
-  StatCard,
-  C_THEME as C,
-} from '../components/ui/index.jsx';
+import { ArrowRight, Calendar, RefreshCw, AlertCircle, Wrench, CreditCard } from 'lucide-react';
+import { Alert, Badge, Btn, EmptyState, Loading, PageHeader } from '../components/ui/index.jsx';
 import api from '../services/api.js';
-import dayjs from 'dayjs';
+import {
+  dashboardActivity,
+  fleetMetrics,
+  revenueChange,
+  revenuePeriods,
+  revenueWindow,
+} from './dashboard-data.js';
+import './Dashboard.css';
 
-const fmt = (v) => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+const integer = new Intl.NumberFormat('pt-BR');
+const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+const percentChange = new Intl.NumberFormat('pt-BR', {
+  style: 'percent',
+  signDisplay: 'exceptZero',
+  maximumFractionDigits: 1,
+});
+const month = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+const monthYear = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const date = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+const monthDate = (value) => new Date(value + '-15T12:00:00');
+const monthLabel = (value) => month.format(monthDate(value)).replace('.', '');
+const format = (value, formatter = integer) => {
+  const number = numericValue(value);
+  return number === null ? 'Indisponível' : formatter.format(number);
+};
 
-export default function Dashboard() {
-  const [dados, setDados] = useState(null);
-  const [fat, setFat] = useState([]);
-  const [ranking, setRanking] = useState([]);
-  const [loading, setLoading] = useState(true);
+function PanelHeading({ id, title, description, children }) {
+  return (
+    <header className="dashboard-panel-heading">
+      <div>
+        <h2 id={id}>{title}</h2>
+        {description && <p className="muted">{description}</p>}
+      </div>
+      {children}
+    </header>
+  );
+}
 
-  useEffect(() => {
-    Promise.all([api.getDashboard(), api.getFaturamento(), api.getRanking()])
-      .then(([d, f, r]) => {
-        setDados(d);
-        setFat(f.reverse());
-        setRanking(r.slice(0, 5));
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return <Loading text="Carregando painel..." />;
-
-  const { frota, financeiro, alertas } = dados || {};
-  const totalFrota = frota?.total || 0;
-  const disponiveis = frota?.disponiveis || 0;
-  const alugados = frota?.alugados || 0;
-  const emManutencao = frota?.em_manutencao || 0;
-
-  const pctDisponibilidade = totalFrota ? Math.round((disponiveis / totalFrota) * 100) : 0;
-  const pctOcupacao = totalFrota ? Math.round((alugados / totalFrota) * 100) : 0;
-
-  const lucroLiquido = financeiro?.lucro_liquido || 0;
-  const totalRecebido = financeiro?.total_recebido || 0;
-  const custoManutencao = financeiro?.custo_manutencao || 0;
-  const qtdAprovados = financeiro?.qtd_aprovados || 0;
+function Overview({ fleet, finance, alerts }) {
+  const metrics = [
+    ['Veículos na frota', format(fleet.total), 'Total cadastrado'],
+    [
+      'Disponíveis',
+      format(fleet.available),
+      fleet.availability === null ? 'Disponibilidade da frota' : fleet.availability + '% da frota',
+    ],
+    [
+      'Indisponíveis',
+      format(fleet.unavailable),
+      fleet.states[2].count === null
+        ? 'Total em manutenção indisponível'
+        : format(fleet.states[2].count) + ' em manutenção',
+    ],
+    ['Recebimentos', formatCurrency(finance?.total_recebido), 'Pagamentos criados neste mês'],
+    ['Chamados não concluídos', format(alerts?.manutencoes_pendentes), 'Resumo de manutenções'],
+  ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-6)' }}>
-      {/* ── Page Title & Context ────────────────────────────────── */}
-      <div>
-        <p style={{
-          margin: '0 0 var(--wf-space-1)',
-          fontSize: 'var(--wf-font-size-xs)',
-          fontWeight: 'var(--wf-font-weight-semibold)',
-          color: 'var(--wf-brand-primary-strong)',
-          letterSpacing: '0.08em',
-        }}>
-          Centro de Operações · {dayjs().format('DD/MM/YYYY')}
-        </p>
-        <h1 style={{
-          margin: 0,
-          fontSize: 'var(--wf-font-size-3xl)',
-          fontWeight: 'var(--wf-font-weight-bold)',
-          fontFamily: 'var(--wf-font-display)',
-          color: 'var(--wf-text)',
-          lineHeight: 'var(--wf-line-height-tight)',
-        }}>
-          Visão geral da frota
-        </h1>
-        <p style={{ margin: 'var(--wf-space-1) 0 0', fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-muted)' }}>
-          Acompanhe disponibilidade, alertas do dia e saúde financeira
-        </p>
-      </div>
-
-      {/* ── Alertas que exigem ação hoje ────────────────────────── */}
-      {(alertas?.inadimplentes > 0 || alertas?.manutencoes_pendentes > 0) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-2)' }}>
-          {alertas.inadimplentes > 0 && (
-            <Alert
-              variant="danger"
-              title={`${alertas.inadimplentes} locação(ões) inadimplente(s)`}
-              action={
-                <Badge variant="danger" style={{ fontSize: 'var(--wf-font-size-xs)', padding: 'var(--wf-space-1) var(--wf-space-3)' }}>
-                  Ver em Pagamentos
-                </Badge>
-              }
-            >
-              Pagamentos em atraso impactam o fluxo de caixa. Acesse Pagamentos para gerar links de cobrança ou negociar.
-            </Alert>
-          )}
-          {alertas.manutencoes_pendentes > 0 && (
-            <Alert
-              variant="warning"
-              title={`${alertas.manutencoes_pendentes} manutenção(ões) pendente(s)`}
-              action={
-                <Badge variant="warning" style={{ fontSize: 'var(--wf-font-size-xs)', padding: 'var(--wf-space-1) var(--wf-space-3)' }}>
-                  Ver em Manutenções
-                </Badge>
-              }
-            >
-              Veículos aguardando reparo. Priorize para voltar a gerar receita.
-            </Alert>
-          )}
+    <dl className="overview-metrics" aria-label="Indicadores operacionais">
+      {metrics.map(([label, value, detail]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd className="overview-value numeric">{value}</dd>
+          <dd className="muted overview-detail">{detail}</dd>
         </div>
-      )}
+      ))}
+    </dl>
+  );
+}
 
-      {/* ── Bloco Principal: Estado da Frota ────────────────────── */}
-      <Card style={{ padding: 'var(--wf-space-6)' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--wf-space-4)', marginBottom: 'var(--wf-space-5)', flexWrap: 'wrap' }}>
-          <div>
-            <p style={{
-              margin: '0 0 var(--wf-space-1)',
-              fontSize: 'var(--wf-font-size-lg)',
-              fontWeight: 'var(--wf-font-weight-bold)',
-              color: 'var(--wf-text)',
-              fontFamily: 'var(--wf-font-display)',
-            }}>
-              Disponibilidade da frota
-            </p>
-            <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-muted)' }}>
-              {totalFrota} veículos no total · {pctDisponibilidade}% prontos para alugar
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--wf-space-2)', flexWrap: 'wrap' }}>
-            <Badge variant="success">{disponiveis} Disponíveis</Badge>
-            <Badge variant="info">{alugados} Alugados</Badge>
-            <Badge variant="warning">{emManutencao} Em manutenção</Badge>
-          </div>
-        </div>
+const TONE_COLORS = {
+  success: '--wf-brand-primary',
+  info: '--wf-info',
+  warning: '--wf-warning',
+  neutral: '--wf-fleet-reserved',
+  unknown: '--wf-muted',
+};
 
-        {/* Visual de disponibilidade/ocupação */}
-        <FleetAvailability
-          total={totalFrota}
-          disponiveis={disponiveis}
-          alugados={alugados}
-          manutencao={emManutencao}
+function Fleet({ fleet }) {
+  let offset = 0;
+  const slices = fleet.states
+    .filter(({ count }) => count > 0)
+    .map(({ count, tone }) => {
+      const start = offset;
+      offset += (100 * count) / fleet.total;
+      return 'var(' + TONE_COLORS[tone] + ') ' + start + '% ' + offset + '%';
+    });
+  if (offset < 100) slices.push('var(--wf-surface-raised) ' + offset + '% 100%');
+
+  return (
+    <section className="dashboard-panel" aria-labelledby="fleet-title">
+      <PanelHeading
+        id="fleet-title"
+        title="Estado da frota"
+        description="Distribuição por situação atual"
+      />
+      {fleet.total === 0 ? (
+        <EmptyState
+          title="Nenhum veículo cadastrado"
+          description="Os veículos cadastrados aparecem aqui."
         />
-
-        {/* Métricas principais da frota em linha */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--wf-space-3)', marginTop: 'var(--wf-space-5)', paddingTop: 'var(--wf-space-5)', borderTop: '1px solid var(--wf-border-soft)' }}>
-          <div>
-            <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)' }}>Taxa de ocupação</p>
-            <ProgressBar value={pctOcupacao} color="var(--wf-info)" height={8} showLabel label={`${pctOcupacao}% (${alugados}/${totalFrota})`} />
+      ) : fleet.total === null ? (
+        <p className="dashboard-message">A distribuição da frota está indisponível.</p>
+      ) : (
+        <>
+          <div className="fleet-ring" style={{ '--fleet-slices': slices.join(', ') }}>
+            <div>
+              <strong>{fleet.total}</strong>
+              <span>veículos</span>
+            </div>
           </div>
-          <div>
-            <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)' }}>Disponibilidade</p>
-            <ProgressBar value={pctDisponibilidade} color="var(--wf-success)" height={8} showLabel label={`${pctDisponibilidade}% (${disponiveis}/${totalFrota})`} />
-          </div>
-        </div>
-      </Card>
-
-      {/* ── Métricas Secundárias de Frota (compactas) ───────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--wf-space-3)' }} className="stats-grid">
-        <StatCard label="Total da frota" value={totalFrota} icon={Car} color="var(--wf-brand-primary)" />
-        <StatCard label="Disponíveis" value={disponiveis} icon={Car} color="var(--wf-success)" sub="Prontos para alugar" />
-        <StatCard label="Alugados" value={alugados} icon={Users} color="var(--wf-info)" sub="Em locação ativa" />
-        <StatCard label="Manutenção" value={emManutencao} icon={Wrench} color="var(--wf-warning)" sub="Aguardando reparo" />
-      </div>
-
-      {/* ── Métricas Financeiras (área própria, menor destaque) ─── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 'var(--wf-space-3)' }} className="finance-grid">
-        <StatCard
-          label="Recebido este mês"
-          value={fmt(totalRecebido)}
-          icon={DollarSign}
-          color="var(--wf-success)"
-          sub={`${qtdAprovados} pagamentos aprovados`}
-        />
-        <StatCard
-          label="Custo de manutenção"
-          value={fmt(custoManutencao)}
-          icon={Wrench}
-          color="var(--wf-danger)"
-          sub="Este mês"
-        />
-        <StatCard
-          label="Lucro líquido"
-          value={fmt(lucroLiquido)}
-          icon={TrendingUp}
-          color={lucroLiquido >= 0 ? 'var(--wf-success)' : 'var(--wf-danger)'}
-          sub="Recebido − Manutenção"
-        />
-      </div>
-
-      {/* ── Gráfico de Faturamento Mensal ───────────────────────── */}
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--wf-space-4)', marginBottom: 'var(--wf-space-4)', flexWrap: 'wrap' }}>
-          <p style={{
-            margin: 0,
-            fontSize: 'var(--wf-font-size-xl)',
-            fontWeight: 'var(--wf-font-weight-bold)',
-            color: 'var(--wf-text)',
-            fontFamily: 'var(--wf-font-display)',
-          }}>
-            Faturamento mensal
-          </p>
-          <span style={{ fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted)' }}>Últimos 6 meses</span>
-        </div>
-        {fat.length === 0 ? (
-          <EmptyState icon={Target} title="Sem dados de faturamento" description="O gráfico será preenchido conforme as locações forem gerando receita." />
-        ) : (
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={fat} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="gFat" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--wf-brand-primary)" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="var(--wf-brand-primary)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="var(--wf-border-soft)" vertical={false} />
-              <XAxis
-                dataKey="mes"
-                tick={{ fill: 'var(--wf-muted-strong)', fontSize: 'var(--wf-font-size-xs)', fontFamily: 'var(--wf-font-body)' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fill: 'var(--wf-muted-strong)', fontSize: 'var(--wf-font-size-xs)', fontFamily: 'var(--wf-font-body)' }}
-                tickFormatter={(v) => v >= 1000 ? 'R$' + (v / 1000).toFixed(1) + 'k' : 'R$' + v}
-                width={50}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: 'var(--wf-surface)',
-                  border: '1px solid var(--wf-border)',
-                  borderRadius: 'var(--wf-radius-lg)',
-                  boxShadow: 'var(--wf-shadow-lg)',
-                }}
-                labelStyle={{ color: 'var(--wf-muted)', fontSize: 'var(--wf-font-size-sm)' }}
-                formatter={(v) => [fmt(v), 'Faturamento']}
-              />
-              <Area
-                type="monotone"
-                dataKey="total"
-                stroke="var(--wf-brand-primary)"
-                strokeWidth={2}
-                fill="url(#gFat)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        )}
-      </Card>
-
-      {/* ── Ranking de Motoristas (módulo secundário) ───────────── */}
-      {ranking.length > 0 && (
-        <Card>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--wf-space-4)' }}>
-            <p style={{
-              margin: 0,
-              fontSize: 'var(--wf-font-size-xl)',
-              fontWeight: 'var(--wf-font-weight-bold)',
-              color: 'var(--wf-text)',
-              fontFamily: 'var(--wf-font-display)',
-            }}>
-              Top Motoristas por Pontualidade
-            </p>
-            <Badge variant="info" style={{ fontSize: 'var(--wf-font-size-xs)' }}>Top 5</Badge>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-3)' }}>
-            {ranking.map((m, i) => (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--wf-space-3)', padding: 'var(--wf-space-2) 0' }}>
-                <span style={{
-                  width: 28,
-                  fontSize: 'var(--wf-font-size-lg)',
-                  fontWeight: 'var(--wf-font-weight-bold)',
-                  color: i < 3 ? 'var(--wf-warning-strong)' : 'var(--wf-muted)',
-                  flexShrink: 0,
-                  fontFamily: 'var(--wf-font-display)',
-                }}>
-                  {i + 1}º
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 'var(--wf-font-size-base)', color: 'var(--wf-text)', fontWeight: 'var(--wf-font-weight-medium)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {m.nome}
-                  </p>
-                  <ProgressBar
-                    value={m.percentual_pontualidade || 0}
-                    height={4}
-                    color="var(--wf-success)"
-                  />
-                </div>
-                <span style={{
-                  fontSize: 'var(--wf-font-size-sm)',
-                  color: 'var(--wf-muted)',
-                  width: 48,
-                  textAlign: 'right',
-                  flexShrink: 0,
-                  fontWeight: 'var(--wf-font-weight-semibold)',
-                  fontFamily: 'var(--wf-font-mono)',
-                }}>
-                  {m.percentual_pontualidade || 0}%
-                </span>
+          <dl className="fleet-legend">
+            {fleet.states.map(({ label, count, tone }) => (
+              <div key={label} style={{ '--fleet-color': 'var(' + TONE_COLORS[tone] + ')' }}>
+                <dt>{label}</dt>
+                <dd className="numeric">{format(count)}</dd>
               </div>
             ))}
-          </div>
-        </Card>
+          </dl>
+        </>
       )}
+      <Link to="/veiculos" className="section-link">
+        Ver veículos <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
 
-      {/* ── Responsive grid adjustments ─────────────────────────── */}
-      <style>{`
-        @media (min-width: 640px) {
-          .stats-grid { grid-template-columns: repeat(4, 1fr) !important; }
-          .finance-grid { grid-template-columns: repeat(3, 1fr) !important; }
+function Revenue({ summary, history }) {
+  const [period, setPeriod] = useState(6);
+  const selected = revenueWindow(history, period);
+  const hasRevenue = selected?.some(({ total }) => total !== null);
+  const comparison = revenueChange(selected);
+  return (
+    <section className="dashboard-panel revenue-panel" aria-labelledby="revenue-title">
+      <PanelHeading
+        id="revenue-title"
+        title="Faturamento mensal"
+        description="Pagamentos aprovados por mês de recebimento"
+      >
+        <div className="revenue-periods" role="group" aria-label="Período de faturamento">
+          {revenuePeriods.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={value === period}
+              aria-label={value + ' meses'}
+              onClick={() => setPeriod(value)}
+            >
+              {value} m
+            </button>
+          ))}
+        </div>
+      </PanelHeading>
+      <dl className="revenue-stats">
+        <div>
+          <dt>Recebido neste mês</dt>
+          <dd>{formatCurrency(summary?.total_recebido)}</dd>
+        </div>
+        <div>
+          <dt>Manutenções concluídas</dt>
+          <dd>{formatCurrency(summary?.custo_manutencao)}</dd>
+        </div>
+        <div>
+          <dt>Resultado após manutenções</dt>
+          <dd className={summary?.lucro_liquido < 0 ? 'text-danger' : ''}>
+            {formatCurrency(summary?.lucro_liquido)}
+          </dd>
+        </div>
+      </dl>
+      {history === null ? (
+        <p className="dashboard-message">O histórico de faturamento está indisponível.</p>
+      ) : hasRevenue ? (
+        <>
+          <p className="chart-key">Recebimentos (R$)</p>
+          {comparison && (
+            <p className="revenue-comparison">
+              {percentChange.format(comparison.change)} em{' '}
+              {monthYear.format(monthDate(comparison.month))} ante o mês anterior
+            </p>
+          )}
+          <div className="revenue-chart" aria-hidden="true">
+            <ResponsiveContainer width="100%" height={218}>
+              <AreaChart data={selected} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
+                <CartesianGrid
+                  stroke="var(--wf-border-soft)"
+                  vertical={false}
+                  strokeDasharray="3 5"
+                />
+                <XAxis
+                  dataKey="mes"
+                  tickFormatter={monthLabel}
+                  tick={{ fill: 'var(--wf-muted)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={8}
+                />
+                <YAxis
+                  tickFormatter={(value) => compact.format(value)}
+                  tick={{ fill: 'var(--wf-muted)', fontSize: 11 }}
+                  width={46}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--wf-surface-raised)',
+                    borderColor: 'var(--wf-border)',
+                  }}
+                  labelStyle={{ color: 'var(--wf-text)' }}
+                  labelFormatter={(value) => monthYear.format(monthDate(value))}
+                  formatter={(value) => [formatCurrency(value), 'Recebimentos']}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  stroke="var(--wf-brand-primary)"
+                  strokeWidth={2}
+                  fill="var(--wf-brand-primary-dim)"
+                  dot={{ r: 3 }}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <details className="chart-values">
+            <summary>Consultar valores por mês</summary>
+            <dl>
+              {selected.map(({ mes, total }) => (
+                <div key={mes}>
+                  <dt>{monthYear.format(monthDate(mes))}</dt>
+                  <dd className="numeric">
+                    {total === null ? 'Sem registro' : formatCurrency(total)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </>
+      ) : (
+        <EmptyState
+          title="Sem recebimentos registrados no período"
+          description="Os pagamentos aprovados aparecem no histórico mensal."
+        />
+      )}
+    </section>
+  );
+}
+
+function Priorities({ alerts }) {
+  const items = [
+    {
+      title: 'Locações vencidas',
+      value: numericValue(alerts?.inadimplentes),
+      icon: AlertCircle,
+      tone: 'danger',
+      to: '/locacoes',
+    },
+    {
+      title: 'Chamados não concluídos',
+      value: numericValue(alerts?.manutencoes_pendentes),
+      icon: Wrench,
+      tone: 'warning',
+      to: '/manutencoes',
+    },
+  ];
+  return (
+    <section className="dashboard-panel" aria-labelledby="priority-title">
+      <PanelHeading id="priority-title" title="Alertas operacionais" />
+      <div className="dashboard-list">
+        {items.map(({ title, value, icon: Icon, tone, to }) => (
+          <Link key={to} to={to} className="dashboard-list-row">
+            <Icon size={17} className={value > 0 ? 'text-' + tone : 'muted'} aria-hidden="true" />
+            <span>{title}</span>
+            <strong className="numeric">{format(value)}</strong>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Activity({ payments, maintenance }) {
+  const entries = dashboardActivity(payments, maintenance);
+  return (
+    <section className="dashboard-panel" aria-labelledby="activity-title">
+      <PanelHeading
+        id="activity-title"
+        title="Atividades recentes"
+        description="Pagamentos e chamados de manutenção"
+      />
+      {payments === null && maintenance === null ? (
+        <p className="dashboard-message">As atividades estão indisponíveis.</p>
+      ) : !entries.length ? (
+        <EmptyState title="Nenhuma atividade encontrada" />
+      ) : (
+        <ul className="dashboard-list activity-list">
+          {entries.map((item) => {
+            const Icon = item.kind === 'Pagamento' ? CreditCard : Wrench;
+            return (
+              <li key={item.key}>
+                <Link to={item.path} className="dashboard-list-row">
+                  <Icon size={16} className="muted" aria-hidden="true" />
+                  <span className="record-id">
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.kind} · {item.plate} ·{' '}
+                      {date.format(new Date(item.date.replace(' ', 'T')))}
+                    </small>
+                  </span>
+                  <Badge status={item.status} />
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Ranking({ drivers }) {
+  return (
+    <section className="dashboard-panel" aria-labelledby="ranking-title">
+      <PanelHeading
+        id="ranking-title"
+        title="Pagamentos por motorista"
+        description="Proporção de pagamentos aprovados"
+      />
+      {drivers === null ? (
+        <p className="dashboard-message">A classificação está indisponível.</p>
+      ) : drivers.length ? (
+        <ol className="ranking-list">
+          {drivers.map(({ id, nome, percentual_pontualidade: value }, index) => (
+            <li key={id}>
+              <span className="muted numeric">{index + 1}</span>
+              <Link to={'/motoristas/' + id}>{nome}</Link>
+              <span className="numeric muted">
+                {value == null ? 'Sem pagamentos' : format(value) + '%'}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EmptyState title="Sem motoristas na classificação" />
+      )}
+    </section>
+  );
+}
+
+const REQUESTS = {
+  overview: api.getDashboard,
+  revenue: api.getFaturamento,
+  ranking: api.getRanking,
+  payments: api.getPagamentos,
+  maintenance: api.getManutencoes,
+};
+
+export default function Dashboard() {
+  const [data, setData] = useState({});
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const requests = Object.entries(REQUESTS).map(async ([name, request]) => {
+      try {
+        const value = await request();
+        if (active) setData((current) => ({ ...current, [name]: { value, error: false } }));
+      } catch {
+        if (active)
+          setData((current) => ({
+            ...current,
+            [name]: { value: current[name]?.value, error: true },
+          }));
+      }
+    });
+    Promise.all(requests).then(() => {
+      if (active) {
+        setUpdatedAt(new Date());
+        setRefreshing(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  const refresh = () => {
+    setRefreshing(true);
+    setAttempt((value) => value + 1);
+  };
+
+  const overview = data.overview?.value;
+  const hasError = Object.values(data).some(({ error }) => error);
+  const stale = Object.values(data).some(({ value, error }) => error && value != null);
+
+  return (
+    <div className="dashboard">
+      <PageHeader
+        title="Visão geral"
+        sub="Acompanhe a frota, os recebimentos e as pendências da operação."
+        action={
+          <>
+            <span className="operation-date">
+              <Calendar size={16} aria-hidden="true" />
+              {date.format(updatedAt ?? new Date())}
+            </span>
+            <Btn variant="secondary" onClick={refresh} disabled={refreshing}>
+              <RefreshCw size={15} aria-hidden="true" /> Atualizar painel
+            </Btn>
+          </>
         }
-        @media (max-width: 639px) {
-          .stats-grid { grid-template-columns: repeat(2, 1fr) !important; }
-          .finance-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
+      />
+      {hasError && (
+        <Alert
+          variant="danger"
+          title={stale ? 'Parte dos dados está desatualizada' : 'Parte dos dados está indisponível'}
+        >
+          Verifique a conexão e atualize o painel para tentar novamente.
+        </Alert>
+      )}
+      {!data.overview ? (
+        <div className="dashboard-skeleton surface">
+          <Loading text="Carregando indicadores…" />
+        </div>
+      ) : (
+        <Overview
+          fleet={fleetMetrics(overview?.frota)}
+          finance={overview?.financeiro}
+          alerts={overview?.alertas}
+        />
+      )}
+      <div className="dashboard-grid">
+        {data.revenue ? (
+          <Revenue summary={overview?.financeiro} history={data.revenue.value ?? null} />
+        ) : (
+          <div className="dashboard-panel">
+            <Loading text="Carregando faturamento…" />
+          </div>
+        )}
+        {data.overview ? (
+          <Fleet fleet={fleetMetrics(overview?.frota)} />
+        ) : (
+          <div className="dashboard-panel">
+            <Loading text="Carregando frota…" />
+          </div>
+        )}
+        {data.payments && data.maintenance ? (
+          <Activity
+            payments={data.payments.value ?? null}
+            maintenance={data.maintenance.value ?? null}
+          />
+        ) : (
+          <div className="dashboard-panel">
+            <Loading text="Carregando atividades…" />
+          </div>
+        )}
+        <div className="dashboard-stack">
+          {data.overview && <Priorities alerts={overview?.alertas} />}
+          {data.ranking && <Ranking drivers={data.ranking.value?.slice(0, 5) ?? null} />}
+        </div>
+      </div>
     </div>
   );
 }

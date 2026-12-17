@@ -1,54 +1,129 @@
-# 🚗 Uber99 Fleet — Gestão de Frotas
+<p align="center">
+  <img src="./frontend/public/brand/wardfleets-logo-dark.png" alt="WardFleets" width="360" />
+</p>
+<h1 align="center">Gestão de frotas</h1>
+<p align="center">Painel web, API REST e bot de WhatsApp em um único monorepo.</p>
 
-Plataforma de gestão de frotas com painel web, API REST, banco SQLite ou MySQL e bot de WhatsApp (Baileys). O repositório é organizado como um monorepo npm: backend, frontend e bot são workspaces independentes, instalados e executados a partir da raiz.
+## Apresentação
+
+Capturas do sistema com dados fictícios de demonstração. Clique em uma imagem para vê-la em tamanho completo.
+
+<p align="center">
+  <a href="./docs/screenshots/dashboard.png">
+    <img src="./docs/screenshots/dashboard.png" alt="Dashboard WardFleets com resumo da frota, indicadores financeiros e faturamento mensal" width="100%" />
+  </a>
+</p>
+<p align="center"><strong>Dashboard da operação</strong></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/pagamentos.png">
+        <img src="./docs/screenshots/pagamentos.png" alt="Tela de pagamentos com histórico e status das transações" width="100%" />
+      </a>
+      <br /><strong>Pagamentos</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/manutencoes.png">
+        <img src="./docs/screenshots/manutencoes.png" alt="Tela de manutenções com chamados, veículos e custos" width="100%" />
+      </a>
+      <br /><strong>Manutenções</strong>
+    </td>
+  </tr>
+</table>
 
 ## Requisitos
 
 - Node.js 18 ou superior
 - npm 9 ou superior
-- MySQL 8 ou superior somente se optar por MySQL (SQLite é o padrão)
+- MySQL 8 ou superior (padrão); SQLite está disponível como alternativa local
 
 ## Começar
 
-Na raiz do projeto:
+Na raiz do projeto, instale as dependências e crie os arquivos de ambiente:
+
+```powershell
+npm ci
+Copy-Item backend\.env.example backend\.env
+Copy-Item bot\.env.example bot\.env
+Copy-Item frontend\.env.example frontend\.env
+```
+
+No macOS/Linux, use `cp` no lugar de `Copy-Item`:
 
 ```bash
-npm ci
 cp backend/.env.example backend/.env
 cp bot/.env.example bot/.env
 cp frontend/.env.example frontend/.env
+```
+
+Configure `backend/.env` antes de iniciar. Informe a senha do MySQL em `DB_PASS`, defina `JWT_SECRET` e `REFRESH_SECRET` com valores aleatórios distintos e configure `ADMIN_USER` e `ADMIN_PASS_HASH`. Gere um hash bcrypt para a senha do painel com:
+
+```powershell
+node -e "console.log(require('bcryptjs').hashSync('SUA_SENHA', 12))"
+```
+
+`BOT_API_SECRET` também deve ser um segredo aleatório e precisa ter o mesmo valor em `backend/.env` e `bot/.env`. Gere segredos com:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
+```
+
+Use saídas diferentes para `JWT_SECRET`, `REFRESH_SECRET` e `BOT_API_SECRET`. Não use os valores de exemplo em produção.
+
+Prepare o banco e, opcionalmente, insira registros fictícios para demonstração:
+
+```powershell
+npm run db:bootstrap
+npm run db:seed       # opcional: frota, motoristas, locações, pagamentos e manutenções de exemplo
+npm run db:verify
+```
+
+Depois, inicie os serviços:
+
+```powershell
 npm run dev
 ```
 
-`npm ci` instala, de uma só vez, as dependências dos três workspaces e das ferramentas de desenvolvimento. O `package-lock.json` da raiz mantém as versões reproduzíveis; não instale dependências executando `npm install` dentro de cada pasta.
+`npm ci` instala as dependências dos três workspaces. O `package-lock.json` da raiz mantém as versões reproduzíveis; execute a instalação a partir da raiz do monorepo.
 
 O comando `npm run dev` inicia API, frontend e bot em paralelo. Os logs são identificados como `API`, `WEB` e `BOT`; o bot mostra um QR Code para parear com o WhatsApp. Para usar apenas um serviço, consulte os comandos abaixo.
 
 - Painel: <http://localhost:5173>
 - API: <http://localhost:3001>
 - Saúde da API: <http://localhost:3001/health>
-- Acesso inicial de demonstração: `admin` / `admin123`
 
-> **Produção:** altere as credenciais padrão, configure `JWT_SECRET` e `BOT_API_SECRET` e use segredos fortes. Nunca versione arquivos `.env` ou credenciais do WhatsApp.
+Não há senha padrão do painel: o login é definido por `ADMIN_USER` e `ADMIN_PASS_HASH` em `backend/.env`.
+
+> **Segurança:** mantenha os arquivos `.env`, a sessão do WhatsApp e segredos fora do Git. Em produção, use valores únicos para os segredos e configure `ADMIN_PASS_HASH`; não use senhas em texto puro.
+
+## Funcionalidades
+
+- **Dashboard:** resumo da frota, disponibilidade, alertas, faturamento mensal, custos de manutenção e ranking de motoristas.
+- **Veículos:** cadastro, busca, edição e controle de disponibilidade, locação e manutenção.
+- **Motoristas:** cadastro, busca e histórico de pagamentos.
+- **Locações:** criação por plano semanal ou mensal, acompanhamento de vencimentos, inadimplência e encerramento.
+- **Pagamentos:** histórico e filtros, resumo financeiro, geração de links do Mercado Pago e aprovação em modo de demonstração.
+- **Manutenções:** abertura de chamados, atualização de status e acompanhamento de custos.
+- **Bot de WhatsApp:** consulta da situação da locação, geração de link de pagamento, relato de problemas e encaminhamento ao suporte. Envia lembretes de vencimento e notificações de pagamentos/manutenções.
+- **Acesso e sessão:** autenticação do painel com access token e refresh token, proteção das rotas da API e logout.
 
 ## Comandos npm
 
-| Comando                                    | O que faz                                                 |
-| ------------------------------------------ | --------------------------------------------------------- |
-| `npm run dev`                              | Inicia backend, frontend e bot em paralelo                |
-| `npm run dev:backend`                      | Inicia apenas a API em modo de desenvolvimento            |
-| `npm run dev:frontend`                     | Inicia apenas o painel Vite                               |
-| `npm run dev:bot`                          | Inicia apenas o bot WhatsApp                              |
-| `npm run build`                            | Gera a build otimizada do frontend em `frontend/dist`     |
-| `npm run preview`                          | Serve localmente a build do frontend                      |
-| `npm start`                                | Inicia o backend em modo de produção                      |
-| `npm run start:bot`                        | Inicia o bot sem Nodemon                                  |
-| `npm run db:create` / `npm run db:migrate` | Prepara o banco e aplica as migrações pendentes           |
-| `npm test`                                 | Executa os testes automatizados dos workspaces            |
-| `npm run lint`                             | Verifica JavaScript e JSX com ESLint                      |
-| `npm run lint:fix`                         | Corrige automaticamente problemas de lint corrigíveis     |
-| `npm run format` / `npm run format:check`  | Formata os arquivos ou verifica a formatação com Prettier |
-| `npm run check`                            | Executa lint, formatação, testes e build em sequência     |
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Inicia API, frontend e bot em paralelo |
+| `npm run dev:backend` / `npm run dev:frontend` / `npm run dev:bot` | Inicia um serviço em modo de desenvolvimento |
+| `npm run build` / `npm run preview` | Gera e serve a build de produção do frontend |
+| `npm start` / `npm run start:bot` | Inicia backend ou bot sem Nodemon |
+| `npm run db:bootstrap` | Cria/prepara o banco e aplica migrações |
+| `npm run db:seed` / `npm run db:verify` | Insere dados de demonstração e verifica o banco |
+| `npm run db:generate` / `npm run db:migrate` | Gera migrações Drizzle e aplica as pendentes |
+| `npm run db:lint` / `npm run db:introspect` | Verifica consistência ou exporta o schema do banco |
+| `npm run db:clear` / `npm run db:studio` | Limpa tabelas (destrutivo) ou abre o Drizzle Studio |
+| `npm test` | Executa testes automatizados dos workspaces |
+| `npm run lint` / `npm run format:check` | Verifica lint e formatação |
+| `npm run check` | Executa lint, formatação, typecheck, testes e build |
 
 Para adicionar uma dependência ao workspace certo sem mudar de pasta:
 
@@ -64,37 +139,40 @@ O workspace de destino e suas dependências ficam declarados no `package.json` c
 
 ```text
 uber99/
-├── backend/                 # API Express e acesso a SQLite/MySQL
+├── backend/
 │   ├── src/
-│   │   ├── config/          # Banco, autenticação e pagamentos
-│   │   ├── controllers/     # Fluxos HTTP e regras da aplicação
-│   │   ├── infrastructure/  # Camada de dados Drizzle (schema e scripts db:*)
-│   │   ├── models/          # Consultas e acesso aos dados
-│   │   ├── routes/          # Rotas da API
-│   │   ├── services/        # Integrações reutilizáveis (ex.: botClient)
-│   │   ├── utils/           # Funções utilitárias
-│   │   └── webhooks/        # Webhooks externos
-│   ├── scripts/             # Ferramentas db:lint, db:verify, db:clear, db:introspect
-│   ├── drizzle/             # Migrações SQL geradas pelo drizzle-kit (versionadas)
-│   ├── drizzle.config.ts    # Configuração do Drizzle Kit (MySQL)
-│   └── test/                # Testes do backend (node:test)
-├── frontend/                # React, React Router, Tailwind e Vite
+│   │   ├── config/                 # Ambiente, autenticação, banco e seed
+│   │   ├── controllers/            # Dashboard, pagamentos e manutenções
+│   │   ├── infrastructure/database/# Schema, migrações e acesso Drizzle/SQLite
+│   │   ├── models/                 # Consultas de veículos, motoristas e locações
+│   │   ├── routes/                 # Endpoints REST
+│   │   ├── services/               # Integrações, como notificações ao bot
+│   │   ├── webhooks/               # Webhooks do Mercado Pago
+│   │   └── scheduler.js            # Lembretes de vencimento
+│   ├── drizzle/                    # Migrações MySQL versionadas
+│   ├── scripts/                    # Utilitários db:verify, db:lint, db:clear etc.
+│   └── test/                       # Testes do backend (node:test)
+├── frontend/
+│   ├── public/brand/               # Logos e marca do WardFleets
 │   └── src/
-│       ├── components/      # Componentes reutilizáveis
-│       ├── pages/           # Telas carregadas sob demanda
-│       └── services/        # Cliente HTTP da API
-├── bot/                     # Bot WhatsApp Baileys
-│   ├── src/handlers/        # Menus e processamento de mensagens
-│   ├── src/services/        # Sessão WhatsApp e integração com a API
-│   ├── src/utils/           # Normalização de JIDs e mensagens
-│   └── test/                # Testes do bot (node:test)
-├── .github/workflows/       # Verificações automáticas de CI
-├── package.json             # Workspaces, comandos e ferramentas comuns
-├── package-lock.json        # Lockfile único do monorepo
-└── setup.sql                # Schema de referência (SQLite opcional; MySQL via Drizzle)
+│       ├── components/ui/          # Componentes reutilizáveis
+│       ├── pages/                  # Login, dashboard e módulos da frota
+│       ├── services/api.js         # Cliente HTTP e sessão
+│       └── index.css               # Tokens e padrões do sistema visual
+├── bot/
+│   ├── src/handlers/               # Fluxos e menu do WhatsApp
+│   ├── src/services/               # API, sessão e cliente Baileys
+│   ├── src/utils/                  # Mensagens, telefones e JIDs
+│   └── test/                       # Testes do bot (node:test)
+├── docs/screenshots/               # Capturas usadas nesta apresentação
+├── .github/workflows/              # CI
+├── package.json                    # Workspaces e comandos do monorepo
+└── setup.sql                       # Schema de referência do SQLite
 ```
 
-As telas do frontend são importadas sob demanda, dividindo o bundle por rota. O frontend usa `/api` por padrão e o Vite encaminha as chamadas para a API, evitando URLs locais fixas no navegador.
+O frontend usa React, React Router e Vite. As páginas são carregadas sob demanda; `/api` é encaminhado pelo proxy do Vite para o backend. A API Express centraliza autenticação e regras de negócio, enquanto MySQL usa Drizzle e SQLite permanece como opção local.
+
+Consulte as [decisões de arquitetura e design do frontend](./docs/frontend-wardfleets.md).
 
 ## Configuração
 
@@ -110,69 +188,55 @@ Em `frontend/.env`, `VITE_API_URL=/api` mantém o cliente HTTP usando o proxy do
 
 ### Backend e bot
 
-| Variável                                              | Uso                                                                                 | Padrão                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `DB_CLIENT`                                           | Banco (`mysql` é o principal; `sqlite` é opcional)                                  | `mysql`                                             |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexão MySQL                                                                       | `localhost`, `3306`, `root`, vazio, `uber_fleet_db` |
-| `DB_AUTO_MIGRATE`                                     | Aplicar migrações automaticamente no MySQL                                          | `true`                                              |
-| `DB_SEED`                                             | Carregar dados de demonstração                                                      | `true` no SQLite; `false` no MySQL                  |
-| `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED`                | TLS do MySQL                                                                        | `false`, `true`                                     |
-| `ADMIN_USER`, `ADMIN_PASSWORD`                        | Credenciais do painel                                                               | `admin`, `admin123`                                 |
-| `JWT_SECRET`                                          | Assinatura dos tokens                                                               | Valor de demonstração; substitua em produção        |
-| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`                | Integração Mercado Pago                                                             | não configurado                                     |
-| `BOT_API_SECRET`                                      | Chave compartilhada entre backend e bot                                             | valor de demonstração; mantenha igual nos dois      |
-| `BOT_URL`                                             | URL do serviço de notificações usado pelo backend                                   | `http://localhost:3002`                             |
-| `BOT_REQUEST_TIMEOUT`                                 | Timeout das notificações enviadas pelo backend (ms)                                 | `4000`                                              |
-| `BACKEND_URL`                                         | URL da API usada pelo bot                                                           | `http://localhost:3001`                             |
-| `OWNER_WHATSAPP`                                      | Número do responsável pela frota, com DDI (o legado `OWNER_NUMBER` também é aceito) | definido pelo operador                              |
-| `PORT`, `BOT_PORT`                                    | Portas HTTP da API e do serviço de notificações                                     | `3001`, `3002`                                      |
+| Variável | Uso |
+| --- | --- |
+| `DB_CLIENT` | Banco principal (`mysql`) ou modo local (`sqlite`) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexão MySQL |
+| `DB_AUTO_MIGRATE` | Aplica migrações MySQL na inicialização; padrão `true` |
+| `DB_SEED` | Seed automático: padrão desligado em MySQL e ligado em SQLite |
+| `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED` | TLS para conexões MySQL |
+| `JWT_SECRET`, `REFRESH_SECRET` | Segredos distintos para tokens; obrigatórios |
+| `ADMIN_USER`, `ADMIN_PASS_HASH` | Usuário e hash bcrypt da senha do painel; hash obrigatório |
+| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Credenciais de integração com Mercado Pago |
+| `BOT_API_SECRET` | Segredo compartilhado entre backend e bot |
+| `BOT_URL`, `BACKEND_URL`, `BOT_REQUEST_TIMEOUT` | Comunicação entre backend e bot |
+| `PORT`, `BOT_PORT` | Portas HTTP da API e do serviço de notificações |
+| `OWNER_WHATSAPP` | Número de suporte com DDI; `OWNER_NUMBER` é aceito como alias legado |
 
 ## Banco de dados
 
-O sistema usa **Drizzle ORM** para gerenciar o schema. O banco principal é o
-**MySQL**; o **SQLite** continua disponível como modo opcional (`DB_CLIENT=sqlite`)
-para rodar localmente sem serviços externos.
+O **MySQL** é o banco padrão e usa Drizzle ORM com migrações versionadas. O
+**SQLite** é uma alternativa local (`DB_CLIENT=sqlite`) que não exige um
+servidor externo e usa `setup.sql` como schema de referência.
 
 ### Comandos
 
 Todos os comandos rodam na raiz do monorepo e são encaminhados ao workspace do
 backend:
 
-| Comando         | O que faz                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `db:generate`   | Gera uma migração SQL a partir do schema (`drizzle-kit generate`)                           |
-| `db:migrate`    | Garante o banco e aplica as migrações pendentes                                             |
-| `db:bootstrap`  | Prepara um banco do zero: cria, migra e (opcionalmente) popula — flags `--seed`/`--no-seed` |
-| `db:create`     | Atalho de `db:bootstrap` (compatibilidade)                                                  |
-| `db:seed`       | Popula os dados de demonstração (idempotente)                                               |
-| `db:introspect` | Exporta o schema real do banco para `backend/schema-snapshot.json`                          |
-| `db:lint`       | Confere consistência: migrações × journal × `setup.sql` × schema.ts × banco ao vivo         |
-| `db:verify`     | Saúde do banco: conexão, migrações aplicadas, tabelas/colunas e contagem de linhas          |
-| `db:clear`      | Remove TODAS as tabelas (requer `-- --yes`)                                                 |
-| `db:studio`     | Abre o Drizzle Studio para navegar o MySQL                                                  |
+| Comando | O que faz |
+| --- | --- |
+| `db:bootstrap` | Cria/prepara o banco e aplica migrações; pode receber `--seed` ou `--no-seed` |
+| `db:create` | Alias de compatibilidade para `db:bootstrap` |
+| `db:migrate` | Garante o banco e aplica migrações pendentes |
+| `db:seed` | Insere registros fictícios; no MySQL é explícito e pula se já houver motoristas |
+| `db:verify` | Confere conexão, migrações, tabelas, colunas e contagens |
+| `db:generate` | Gera migrações Drizzle a partir do schema |
+| `db:lint` / `db:introspect` | Verifica consistência ou exporta o schema real |
+| `db:clear` | Remove tabelas; operação destrutiva que exige confirmação |
+| `db:studio` | Abre o Drizzle Studio para MySQL |
 
 O schema de referência vive em `backend/src/infrastructure/database/schema.ts`;
 as migrações geradas ficam em `backend/drizzle/` e são versionadas.
 
 ### MySQL (principal)
 
-Configure `backend/.env` (o padrão já é `DB_CLIENT=mysql`):
+Configure `backend/.env` (o padrão já é `DB_CLIENT=mysql`) com as credenciais
+locais do MySQL. Depois de criar o banco, use:
 
-```env
-DB_CLIENT=mysql
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASS=sua_senha_mysql
-DB_NAME=uber_fleet_db
-DB_AUTO_MIGRATE=true
-```
-
-Preparação do banco:
-
-```bash
-npm run db:bootstrap   # cria o banco, aplica as migrações e opcionalmente popula
-npm run db:verify      # confirma que está tudo aplicado
+```powershell
+npm run db:bootstrap
+npm run db:verify
 ```
 
 Ao iniciar, o backend conecta ao MySQL, prepara o banco quando permitido e
@@ -180,11 +244,12 @@ aplica as migrações Drizzle pendentes antes de abrir a API (`DB_AUTO_MIGRATE=t
 Se o provedor não permitir criar o banco, ele precisa existir e o usuário
 configurado deve poder criar/alterar tabelas e índices. Em MySQL, os dados de
 demonstração só são inseridos se `DB_SEED=true` ou `npm run db:seed` for
-executado explicitamente.
+executado explicitamente. O seed inclui 6 veículos, 5 motoristas, 3 locações,
+10 pagamentos e 3 manutenções para demonstração.
 
 ### SQLite (opcional)
 
-Defina `DB_CLIENT=sqlite` no `backend/.env` (ou no ambiente). Não exige
+Defina `DB_CLIENT=sqlite` no `backend/.env`. Não exige
 serviço externo: na primeira inicialização o backend cria
 `backend/data/database.sqlite` e inicializa as tabelas do `setup.sql`
 (adaptado automaticamente para o dialeto SQLite). O seed de demonstração é
@@ -197,8 +262,11 @@ Os comandos `db:migrate`, `db:bootstrap`, `db:seed`, `db:lint`, `db:verify`,
 
 ## Qualidade e CI
 
-Os testes usam o runner nativo `node:test`, sem framework adicional. Adicione testes em `backend/test` ou `bot/test` e execute `npm test`. `npm run check` valida lint, formatação, typecheck do TypeScript, testes e build localmente. O workflow `.github/workflows/ci.yml` executa a mesma verificação em Node 20 e 22 para pushes e pull requests.
+Os testes usam o runner nativo `node:test`. Adicione os testes ao diretório `test/` do workspace correspondente (`backend`, `frontend` ou `bot`) e execute `npm test`. `npm run check` verifica lint, formatação, tipos, testes e build. O workflow `.github/workflows/ci.yml` executa essa verificação em Node 20 e 22 para pushes e pull requests.
 
-## WhatsApp Business API
+## Bot de WhatsApp
 
-A integração atual usa Baileys. Se o projeto migrar para uma API oficial ou Evolution API, a comunicação está concentrada nos serviços do bot; os handlers e fluxos podem continuar separados da camada de transporte.
+O bot usa Baileys e autentica por QR Code. Motoristas cadastrados podem consultar
+locações e pagamentos, gerar links de pagamento, abrir chamados de manutenção e
+pedir suporte humano. A sessão pareada fica em `bot/auth_info/` e não deve ser
+versionada. Backend e bot precisam usar o mesmo `BOT_API_SECRET`.
