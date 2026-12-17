@@ -1,7 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const { authMiddleware, generateAccessToken, generateRefreshToken, addToBlacklist } = require('../config/auth');
+const {
+  authMiddleware,
+  generateAccessToken,
+  generateRefreshToken,
+  addToBlacklist,
+} = require('../config/auth');
 
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
@@ -85,7 +90,9 @@ router.post('/refresh', async (req, res) => {
     res.json({ accessToken: newAccessToken });
   } catch (err) {
     clearTokenCookies(res);
-    return res.status(401).json({ error: 'Refresh token inválido ou expirado.', code: 'REFRESH_FAILED' });
+    return res
+      .status(401)
+      .json({ error: 'Refresh token inválido ou expirado.', code: 'REFRESH_FAILED' });
   }
 });
 

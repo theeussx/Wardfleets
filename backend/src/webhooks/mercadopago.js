@@ -27,13 +27,15 @@ function validarAssinatura(req) {
   const requestId = req.headers['x-request-id'];
   if (!signature) return false;
 
-  const parts = Object.fromEntries(signature.split(',').map((p) => p.split('=')));
+  const parts = Object.fromEntries(signature.split(',').map((p) => p.trim().split('=')));
   const ts = parts.ts;
   const v1 = parts.v1;
+  if (!ts || !v1 || !requestId || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const manifest = `id:${req.query['data.id']};request-id:${requestId};ts:${ts};`;
   const hmac = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
-
-  return hmac === v1;
+  const expected = Buffer.from(hmac, 'hex');
+  const received = Buffer.from(v1, 'hex');
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
 
 router.post('/mercadopago', async (req, res) => {
@@ -47,10 +49,10 @@ router.post('/mercadopago', async (req, res) => {
     const { type, data } = body;
 
     // Só processa notificações de pagamento
-    if (type !== 'payment') return;
+    if (type !== 'payment') return res.status(200).send('Ignorado');
 
     const paymentId = data?.id;
-    if (!paymentId) return;
+    if (!paymentId) return res.status(400).send('Pagamento ausente');
 
     // Busca detalhes do pagamento no MP
     const mpPayment = await payment.get({ id: paymentId });
@@ -58,18 +60,19 @@ router.post('/mercadopago', async (req, res) => {
 
     // external_reference = "locacao_X"
     const id_locacao = parseInt(external_reference?.replace('locacao_', ''));
-    if (isNaN(id_locacao)) return;
+    if (isNaN(id_locacao)) return res.status(400).send('Referência inválida');
 
     const locacao = await LocacaoModel.findById(id_locacao);
-    if (!locacao) return;
+    if (!locacao) return res.status(404).send('Locação não encontrada');
 
     // Busca o registro de pagamento pendente
     let pagamento = await PagamentoModel.findByMpPaymentId(String(paymentId));
 
     if (status === 'approved') {
       // 1. Atualiza status do pagamento
+      let aprovadoAgora = false;
       if (pagamento) {
-        await PagamentoModel.aprovar(pagamento.id, {
+        aprovadoAgora = await PagamentoModel.aprovar(pagamento.id, {
           mp_payment_id: String(paymentId),
           metodo_pagamento: payment_method_id,
         });
@@ -77,7 +80,7 @@ router.post('/mercadopago', async (req, res) => {
         // Pagamento aprovado sem preferência prévia (pode acontecer no Checkout Pro)
         const pagPendente = (await PagamentoModel.findAll({ id_locacao, status: 'pendente' }))[0];
         if (pagPendente) {
-          await PagamentoModel.aprovar(pagPendente.id, {
+          aprovadoAgora = await PagamentoModel.aprovar(pagPendente.id, {
             mp_payment_id: String(paymentId),
             metodo_pagamento: payment_method_id,
           });
@@ -88,7 +91,7 @@ router.post('/mercadopago', async (req, res) => {
       // Verifica se o pagamento já foi associado a esta locação e aprovado.
       // A verificação de `pagamento` aqui é crucial para idempotência no avanço do vencimento.
       let novoVencimento = locacao.proximo_vencimento;
-      if (pagamento && pagamento.status !== 'aprovado') {
+      if (aprovadoAgora) {
         novoVencimento =
           locacao.tipo_plano === 'semanal'
             ? dayjs(locacao.proximo_vencimento).add(7, 'day').format('YYYY-MM-DD')
@@ -102,15 +105,16 @@ router.post('/mercadopago', async (req, res) => {
         );
       }
 
-      // 3. Notifica motorista via bot
-      await notificarBot('pagamento_aprovado', {
-        whatsapp: locacao.motorista_whatsapp,
-        motorista_nome: locacao.motorista_nome,
-        placa: locacao.placa,
-        valor: pagamento?.valor || mpPayment.transaction_amount,
-        proximo_vencimento: novoVencimento,
-        metodo: payment_method_id,
-      });
+      // 3. Notifica somente na primeira aprovação confirmada
+      if (aprovadoAgora)
+        await notificarBot('pagamento_aprovado', {
+          whatsapp: locacao.motorista_whatsapp,
+          motorista_nome: locacao.motorista_nome,
+          placa: locacao.placa,
+          valor: pagamento?.valor || mpPayment.transaction_amount,
+          proximo_vencimento: novoVencimento,
+          metodo: payment_method_id,
+        });
 
       console.log(`✅ Pagamento aprovado — Locação #${id_locacao} | Novo venc: ${novoVencimento}`);
     } else if (status === 'rejected') {

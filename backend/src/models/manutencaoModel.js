@@ -120,6 +120,16 @@ const ManutencaoModel = {
     try {
       const manut = await this.findById(id);
       if (!manut) throw new Error('Manutenção não encontrada');
+      const transicoes = {
+        pendente: ['em_andamento', 'cancelado'],
+        em_andamento: ['concluido', 'cancelado'],
+        concluido: [],
+        cancelado: [],
+      };
+      if (manut.status === status) throw new Error('A manutenção já está nesse status.');
+      if (!transicoes[manut.status]?.includes(status)) {
+        throw new Error(`Transição de ${manut.status} para ${status} não permitida.`);
+      }
 
       // FIX: status 'em_reparo' não existe no ENUM → correto é 'em_andamento'
       // Valores válidos: 'pendente', 'em_andamento', 'concluido', 'cancelado'
@@ -145,6 +155,17 @@ const ManutencaoModel = {
         await conn.query("UPDATE veiculos SET status = 'disponivel' WHERE id = ?", [
           manut.id_veiculo,
         ]);
+      }
+      if (status === 'cancelado') {
+        const [abertas] = await conn.query(
+          "SELECT id FROM manutencoes WHERE id_veiculo = ? AND id <> ? AND status IN ('pendente','em_andamento') LIMIT 1",
+          [manut.id_veiculo, id],
+        );
+        if (!abertas.length) {
+          await conn.query("UPDATE veiculos SET status = 'disponivel' WHERE id = ?", [
+            manut.id_veiculo,
+          ]);
+        }
       }
 
       await conn.commit();

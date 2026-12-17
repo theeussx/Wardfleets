@@ -22,10 +22,12 @@ app.set('trust proxy', 1); // Necessário para rate limiting em proxies (Vercel,
 const PORT = process.env.PORT || 3001;
 
 // ── Segurança ────────────────────────────────────────────────
-app.use(helmet({
-  contentSecurityPolicy: false, // Desabilita CSP padrão para não quebrar frontend
-  crossOriginEmbedderPolicy: false,
-}));
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // Desabilita CSP padrão para não quebrar frontend
+    crossOriginEmbedderPolicy: false,
+  }),
+);
 app.use(cookieParser());
 
 const allowedOrigins = [
@@ -40,7 +42,11 @@ app.use(
       if (!origin) return callback(null, true); // Same-origin / curl
       if (allowedOrigins.includes(origin)) return callback(null, true);
       // Permite previews Vercel/Netlify
-      if (/\.vercel\.app$/.test(origin) || /\.netlify\.app$/.test(origin) || /\.e2b\.app$/.test(origin)) {
+      if (
+        /\.vercel\.app$/.test(origin) ||
+        /\.netlify\.app$/.test(origin) ||
+        /\.e2b\.app$/.test(origin)
+      ) {
         return callback(null, true);
       }
       return callback(new Error('Origem não permitida pelo CORS'), false);

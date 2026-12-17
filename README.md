@@ -110,20 +110,20 @@ Não há senha padrão do painel: o login é definido por `ADMIN_USER` e `ADMIN_
 
 ## Comandos npm
 
-| Comando | O que faz |
-| --- | --- |
-| `npm run dev` | Inicia API, frontend e bot em paralelo |
-| `npm run dev:backend` / `npm run dev:frontend` / `npm run dev:bot` | Inicia um serviço em modo de desenvolvimento |
-| `npm run build` / `npm run preview` | Gera e serve a build de produção do frontend |
-| `npm start` / `npm run start:bot` | Inicia backend ou bot sem Nodemon |
-| `npm run db:bootstrap` | Cria/prepara o banco e aplica migrações |
-| `npm run db:seed` / `npm run db:verify` | Insere dados de demonstração e verifica o banco |
-| `npm run db:generate` / `npm run db:migrate` | Gera migrações Drizzle e aplica as pendentes |
-| `npm run db:lint` / `npm run db:introspect` | Verifica consistência ou exporta o schema do banco |
-| `npm run db:clear` / `npm run db:studio` | Limpa tabelas (destrutivo) ou abre o Drizzle Studio |
-| `npm test` | Executa testes automatizados dos workspaces |
-| `npm run lint` / `npm run format:check` | Verifica lint e formatação |
-| `npm run check` | Executa lint, formatação, typecheck, testes e build |
+| Comando                                                            | O que faz                                           |
+| ------------------------------------------------------------------ | --------------------------------------------------- |
+| `npm run dev`                                                      | Inicia API, frontend e bot em paralelo              |
+| `npm run dev:backend` / `npm run dev:frontend` / `npm run dev:bot` | Inicia um serviço em modo de desenvolvimento        |
+| `npm run build` / `npm run preview`                                | Gera e serve a build de produção do frontend        |
+| `npm start` / `npm run start:bot`                                  | Inicia backend ou bot sem Nodemon                   |
+| `npm run db:bootstrap`                                             | Cria/prepara o banco e aplica migrações             |
+| `npm run db:seed` / `npm run db:verify`                            | Insere dados de demonstração e verifica o banco     |
+| `npm run db:generate` / `npm run db:migrate`                       | Gera migrações Drizzle e aplica as pendentes        |
+| `npm run db:lint` / `npm run db:introspect`                        | Verifica consistência ou exporta o schema do banco  |
+| `npm run db:clear` / `npm run db:studio`                           | Limpa tabelas (destrutivo) ou abre o Drizzle Studio |
+| `npm test`                                                         | Executa testes automatizados dos workspaces         |
+| `npm run lint` / `npm run format:check`                            | Verifica lint e formatação                          |
+| `npm run check`                                                    | Executa lint, formatação, typecheck, testes e build |
 
 Para adicionar uma dependência ao workspace certo sem mudar de pasta:
 
@@ -188,20 +188,20 @@ Em `frontend/.env`, `VITE_API_URL=/api` mantém o cliente HTTP usando o proxy do
 
 ### Backend e bot
 
-| Variável | Uso |
-| --- | --- |
-| `DB_CLIENT` | Banco principal (`mysql`) ou modo local (`sqlite`) |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexão MySQL |
-| `DB_AUTO_MIGRATE` | Aplica migrações MySQL na inicialização; padrão `true` |
-| `DB_SEED` | Seed automático: padrão desligado em MySQL e ligado em SQLite |
-| `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED` | TLS para conexões MySQL |
-| `JWT_SECRET`, `REFRESH_SECRET` | Segredos distintos para tokens; obrigatórios |
-| `ADMIN_USER`, `ADMIN_PASS_HASH` | Usuário e hash bcrypt da senha do painel; hash obrigatório |
-| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Credenciais de integração com Mercado Pago |
-| `BOT_API_SECRET` | Segredo compartilhado entre backend e bot |
-| `BOT_URL`, `BACKEND_URL`, `BOT_REQUEST_TIMEOUT` | Comunicação entre backend e bot |
-| `PORT`, `BOT_PORT` | Portas HTTP da API e do serviço de notificações |
-| `OWNER_WHATSAPP` | Número de suporte com DDI; `OWNER_NUMBER` é aceito como alias legado |
+| Variável                                              | Uso                                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| `DB_CLIENT`                                           | Banco principal (`mysql`) ou modo local (`sqlite`)                   |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexão MySQL                                                        |
+| `DB_AUTO_MIGRATE`                                     | Aplica migrações MySQL na inicialização; padrão `true`               |
+| `DB_SEED`                                             | Seed automático: padrão desligado em MySQL e ligado em SQLite        |
+| `DB_SSL`, `DB_SSL_REJECT_UNAUTHORIZED`                | TLS para conexões MySQL                                              |
+| `JWT_SECRET`, `REFRESH_SECRET`                        | Segredos distintos para tokens; obrigatórios                         |
+| `ADMIN_USER`, `ADMIN_PASS_HASH`                       | Usuário e hash bcrypt da senha do painel; hash obrigatório           |
+| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`                | Credenciais de integração com Mercado Pago                           |
+| `BOT_API_SECRET`                                      | Segredo compartilhado entre backend e bot                            |
+| `BOT_URL`, `BACKEND_URL`, `BOT_REQUEST_TIMEOUT`       | Comunicação entre backend e bot                                      |
+| `PORT`, `BOT_PORT`                                    | Portas HTTP da API e do serviço de notificações                      |
+| `OWNER_WHATSAPP`                                      | Número de suporte com DDI; `OWNER_NUMBER` é aceito como alias legado |
 
 ## Banco de dados
 
@@ -214,17 +214,17 @@ servidor externo e usa `setup.sql` como schema de referência.
 Todos os comandos rodam na raiz do monorepo e são encaminhados ao workspace do
 backend:
 
-| Comando | O que faz |
-| --- | --- |
-| `db:bootstrap` | Cria/prepara o banco e aplica migrações; pode receber `--seed` ou `--no-seed` |
-| `db:create` | Alias de compatibilidade para `db:bootstrap` |
-| `db:migrate` | Garante o banco e aplica migrações pendentes |
-| `db:seed` | Insere registros fictícios; no MySQL é explícito e pula se já houver motoristas |
-| `db:verify` | Confere conexão, migrações, tabelas, colunas e contagens |
-| `db:generate` | Gera migrações Drizzle a partir do schema |
-| `db:lint` / `db:introspect` | Verifica consistência ou exporta o schema real |
-| `db:clear` | Remove tabelas; operação destrutiva que exige confirmação |
-| `db:studio` | Abre o Drizzle Studio para MySQL |
+| Comando                     | O que faz                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `db:bootstrap`              | Cria/prepara o banco e aplica migrações; pode receber `--seed` ou `--no-seed`   |
+| `db:create`                 | Alias de compatibilidade para `db:bootstrap`                                    |
+| `db:migrate`                | Garante o banco e aplica migrações pendentes                                    |
+| `db:seed`                   | Insere registros fictícios; no MySQL é explícito e pula se já houver motoristas |
+| `db:verify`                 | Confere conexão, migrações, tabelas, colunas e contagens                        |
+| `db:generate`               | Gera migrações Drizzle a partir do schema                                       |
+| `db:lint` / `db:introspect` | Verifica consistência ou exporta o schema real                                  |
+| `db:clear`                  | Remove tabelas; operação destrutiva que exige confirmação                       |
+| `db:studio`                 | Abre o Drizzle Studio para MySQL                                                |
 
 O schema de referência vive em `backend/src/infrastructure/database/schema.ts`;
 as migrações geradas ficam em `backend/drizzle/` e são versionadas.

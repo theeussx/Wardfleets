@@ -36,25 +36,44 @@ function validateSecrets() {
 
   // JWT_SECRET
   const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret || jwtSecret.length < 32 || jwtSecret.includes('default') || jwtSecret.includes('gere_um')) {
-    errors.push('JWT_SECRET deve ter pelo menos 32 caracteres e ser único (não use valores padrão).');
+  if (
+    !jwtSecret ||
+    jwtSecret.length < 32 ||
+    jwtSecret.includes('default') ||
+    jwtSecret.includes('gere_um')
+  ) {
+    errors.push(
+      'JWT_SECRET deve ter pelo menos 32 caracteres e ser único (não use valores padrão).',
+    );
   }
 
   // REFRESH_SECRET
   const refreshSecret = process.env.REFRESH_SECRET;
-  if (!refreshSecret || refreshSecret.length < 32 || refreshSecret.includes('default') || refreshSecret.includes('gere_um')) {
+  if (
+    !refreshSecret ||
+    refreshSecret.length < 32 ||
+    refreshSecret.includes('default') ||
+    refreshSecret.includes('gere_um')
+  ) {
     errors.push('REFRESH_SECRET deve ter pelo menos 32 caracteres e ser único.');
   }
 
   // BOT_API_SECRET
   const botSecret = process.env.BOT_API_SECRET;
-  if (!botSecret || botSecret.length < 32 || botSecret.includes('default') || botSecret.includes('gere_um')) {
+  if (
+    !botSecret ||
+    botSecret.length < 32 ||
+    botSecret.includes('default') ||
+    botSecret.includes('gere_um')
+  ) {
     errors.push('BOT_API_SECRET deve ter pelo menos 32 caracteres e ser único.');
   }
 
   // ADMIN_PASS_HASH
   if (!process.env.ADMIN_PASS_HASH) {
-    errors.push('ADMIN_PASS_HASH é obrigatório. Gere com: node -e "console.log(require(\'bcryptjs\').hashSync(\'sua_senha\', 12))"');
+    errors.push(
+      "ADMIN_PASS_HASH é obrigatório. Gere com: node -e \"console.log(require('bcryptjs').hashSync('sua_senha', 12))\"",
+    );
   }
 
   // FRONTEND_URL para CORS
@@ -64,7 +83,7 @@ function validateSecrets() {
 
   if (errors.length > 0) {
     console.error('❌ Erros de configuração de segurança:');
-    errors.forEach(e => console.error(`  - ${e}`));
+    errors.forEach((e) => console.error(`  - ${e}`));
     if (process.env.NODE_ENV === 'production') {
       process.exit(1);
     }
@@ -72,7 +91,7 @@ function validateSecrets() {
 
   if (warnings.length > 0) {
     console.warn('⚠️ Avisos de configuração:');
-    warnings.forEach(w => console.warn(`  - ${w}`));
+    warnings.forEach((w) => console.warn(`  - ${w}`));
   }
 }
 

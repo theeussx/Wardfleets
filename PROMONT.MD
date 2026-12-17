@@ -13,12 +13,14 @@ Não desenvolva simplesmente um dashboard bonito. Desenvolva uma experiência de
 Utilize os seguintes produtos como referências conceituais e visuais:
 
 **Fleetio**
+
 - Organização de informações operacionais.
 - Gestão de veículos, motoristas, manutenções e despesas.
 - Tabelas profissionais e filtros avançados.
 - Navegação intuitiva entre módulos.
 
 **Stripe Dashboard**
+
 - Hierarquia visual de informações.
 - Apresentação de indicadores financeiros.
 - Qualidade dos gráficos e visualizações.
@@ -26,6 +28,7 @@ Utilize os seguintes produtos como referências conceituais e visuais:
 - Clareza nos fluxos administrativos.
 
 **Linear**
+
 - Principal referência estética do projeto.
 - Dark mode sofisticado e minimalista.
 - Tipografia profissional.
@@ -36,6 +39,7 @@ Utilize os seguintes produtos como referências conceituais e visuais:
 - Excelente densidade de informações.
 
 **Datadog**
+
 - Monitoramento operacional.
 - Visualização de métricas.
 - Alertas e eventos.
@@ -83,23 +87,23 @@ Priorize a qualidade do conteúdo e a organização das informações acima de e
 
 Utilize a seguinte paleta como ponto de partida:
 
-| Token | Cor |
-|---|---|
-| Background principal | #090D13 |
+| Token                 | Cor     |
+| --------------------- | ------- |
+| Background principal  | #090D13 |
 | Background da sidebar | #0C111A |
-| Superfícies | #111823 |
-| Superfícies elevadas | #161F2C |
-| Hover | #192331 |
-| Bordas | #232C39 |
-| Cor primária | #26C6B0 |
-| Primária hover | #20B5A1 |
-| Texto principal | #F1F5F9 |
-| Texto secundário | #94A3B8 |
-| Texto auxiliar | #64748B |
-| Sucesso | #22C55E |
-| Alerta | #F4B942 |
-| Erro | #EF4444 |
-| Informação | #60A5FA |
+| Superfícies           | #111823 |
+| Superfícies elevadas  | #161F2C |
+| Hover                 | #192331 |
+| Bordas                | #232C39 |
+| Cor primária          | #26C6B0 |
+| Primária hover        | #20B5A1 |
+| Texto principal       | #F1F5F9 |
+| Texto secundário      | #94A3B8 |
+| Texto auxiliar        | #64748B |
+| Sucesso               | #22C55E |
+| Alerta                | #F4B942 |
+| Erro                  | #EF4444 |
+| Informação            | #60A5FA |
 
 Centralize as cores em design tokens semânticos.
 
@@ -189,10 +193,12 @@ Características:
 Agrupe os módulos conforme as funcionalidades reais do sistema:
 
 **Visão geral**
+
 - Dashboard.
 - Monitoramento.
 
 **Operações**
+
 - Veículos.
 - Motoristas.
 - Viagens.
@@ -202,12 +208,14 @@ Agrupe os módulos conforme as funcionalidades reais do sistema:
 - Inspeções.
 
 **Gestão**
+
 - Despesas.
 - Documentos.
 - Relatórios.
 - Alertas.
 
 **Administração**
+
 - Equipe.
 - Permissões.
 - Configurações.

@@ -11,7 +11,7 @@ module.exports = {
   fmt,
 
   menuPrincipal: (nome) =>
-    `Ola, *${nome}*! Bem-vindo(a) ao painel Wardizitto Fleets\n\n` +
+    `Ola, *${nome}*! Bem-vindo(a) ao painel WardFleets\n\n` +
     `Escolha uma opcao:\n\n` +
     `1 - Pagar Aluguel\n` +
     `2 - Informar Problema Mecanico\n` +
@@ -97,6 +97,11 @@ module.exports = {
     `VENCE HOJE - Aluguel do *${l.modelo} (${l.placa})*\n\n` +
     `Valor: *${fmt.valor(l.tipo_plano === 'semanal' ? l.valor_semanal : l.valor_mensal)}*\n\n` +
     `Digite 1 para gerar o link de pagamento.`,
+
+  avisoInadimplencia: (l) =>
+    `Aviso de inadimplencia\n\n` +
+    `O aluguel do veiculo *${l.modelo} (${l.placa})* esta vencido desde *${fmt.data(l.proximo_vencimento)}*.\n` +
+    `Acesse o link de pagamento enviado ou fale com o suporte.`,
 
   suporte: (owner) =>
     `Falar com Suporte\n\nhttps://wa.me/${owner}\n\n` + `_Atendimento: seg-sab, 8h-18h._`,
