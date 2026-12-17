@@ -1,11 +1,24 @@
+import { FormModal, ConfirmDialog } from '../components/ui/FormModal.jsx';
+import { formatCurrency as fmtVal } from '../formatters.js';
+import RecordList from '../components/ui/RecordList.jsx';
+import { useRecordAction } from '../components/ui/useRecordAction.js';
 import { useEffect, useState } from 'react';
-import { Plus, RefreshCw, StopCircle, Link2, FileText, AlertTriangle, Calendar, DollarSign } from 'lucide-react';
+import {
+  Plus,
+  RefreshCw,
+  StopCircle,
+  Link2,
+  FileText,
+  AlertTriangle,
+  Calendar,
+  DollarSign,
+  ExternalLink,
+} from 'lucide-react';
 import {
   PageHeader,
   Card,
   Badge,
   Btn,
-  Table,
   Modal,
   Select,
   Input,
@@ -13,13 +26,11 @@ import {
   EmptyState,
   Alert,
   StatCard,
-  C_THEME as C,
 } from '../components/ui/index.jsx';
 import api from '../services/api.js';
 import dayjs from 'dayjs';
 
 const fmtData = (d) => (d ? dayjs(d).format('DD/MM/YYYY') : '—');
-const fmtVal = (v) => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',');
 
 // ── Desktop Row Component ────────────────────────────────────────
 function LocacaoRow({ l, onFinalizar, onGerarLink }) {
@@ -33,8 +44,13 @@ function LocacaoRow({ l, onFinalizar, onGerarLink }) {
   else if (isVenceHoje || isProximo) vencColor = 'var(--wf-warning-strong)';
 
   return [
-    <div key="motorista" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}>
-      <p style={{ margin: 0, fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}>
+    <div
+      key="motorista"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}
+    >
+      <p
+        style={{ margin: 0, fontWeight: 'var(--wf-font-weight-semibold)', color: 'var(--wf-text)' }}
+      >
         {l.motorista_nome}
       </p>
       <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>
@@ -44,11 +60,27 @@ function LocacaoRow({ l, onFinalizar, onGerarLink }) {
     <div key="plano" style={{ display: 'flex', alignItems: 'center' }}>
       <Badge status={l.tipo_plano} />
     </div>,
-    <div key="inicio" style={{ fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text-secondary)', fontFamily: 'var(--wf-font-mono)' }}>
+    <div
+      key="inicio"
+      style={{
+        fontSize: 'var(--wf-font-size-sm)',
+        color: 'var(--wf-text-secondary)',
+        fontFamily: 'var(--wf-font-mono)',
+      }}
+    >
       {fmtData(l.data_inicio)}
     </div>,
-    <div key="vencimento" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}>
-      <span style={{ color: vencColor, fontSize: 'var(--wf-font-size-sm)', fontWeight: 'var(--wf-font-weight-medium)' }}>
+    <div
+      key="vencimento"
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-1)' }}
+    >
+      <span
+        style={{
+          color: vencColor,
+          fontSize: 'var(--wf-font-size-sm)',
+          fontWeight: 'var(--wf-font-weight-medium)',
+        }}
+      >
         {fmtData(l.proximo_vencimento)}
       </span>
       {(isAtrasado || isVenceHoje) && (
@@ -63,10 +95,20 @@ function LocacaoRow({ l, onFinalizar, onGerarLink }) {
     <div key="actions" style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
       {l.status === 'ativo' && (
         <>
-          <Btn size="sm" variant="secondary" onClick={() => onGerarLink(l)} aria-label={`Gerar link de pagamento para ${l.motorista_nome}`}>
+          <Btn
+            size="sm"
+            variant="secondary"
+            onClick={() => onGerarLink(l)}
+            aria-label={`Gerar link de pagamento para ${l.motorista_nome}`}
+          >
             <Link2 size={13} /> Link
           </Btn>
-          <Btn size="sm" variant="danger" onClick={() => onFinalizar(l)} aria-label={`Finalizar locação de ${l.motorista_nome}`}>
+          <Btn
+            size="sm"
+            variant="danger"
+            onClick={() => onFinalizar(l)}
+            aria-label={`Finalizar locação de ${l.motorista_nome}`}
+          >
             <StopCircle size={13} /> Finalizar
           </Btn>
         </>
@@ -88,9 +130,24 @@ function LocacaoCard({ l, onFinalizar, onGerarLink }) {
 
   return (
     <Card style={{ padding: 'var(--wf-space-4)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 'var(--wf-space-3)',
+          marginBottom: 'var(--wf-space-3)',
+        }}
+      >
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontWeight: 'var(--wf-font-weight-semibold)', fontSize: 'var(--wf-font-size-lg)', color: 'var(--wf-text)' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              fontSize: 'var(--wf-font-size-lg)',
+              color: 'var(--wf-text)',
+            }}
+          >
             {l.motorista_nome}
           </p>
           <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-muted)' }}>
@@ -100,26 +157,77 @@ function LocacaoCard({ l, onFinalizar, onGerarLink }) {
         <Badge status={l.status} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-3)' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr 1fr',
+          gap: 'var(--wf-space-3)',
+          marginBottom: 'var(--wf-space-3)',
+        }}
+      >
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             Plano
           </p>
-          <Badge status={l.tipo_plano} style={{ fontSize: 'var(--wf-font-size-sm)', padding: 'var(--wf-space-1) var(--wf-space-2)' }} />
+          <Badge
+            status={l.tipo_plano}
+            style={{
+              fontSize: 'var(--wf-font-size-sm)',
+              padding: 'var(--wf-space-1) var(--wf-space-2)',
+            }}
+          />
         </div>
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             Início
           </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: 'var(--wf-text)', fontFamily: 'var(--wf-font-mono)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 'var(--wf-font-size-sm)',
+              color: 'var(--wf-text)',
+              fontFamily: 'var(--wf-font-mono)',
+            }}
+          >
             {fmtData(l.data_inicio)}
           </p>
         </div>
         <div>
-          <p style={{ margin: '0 0 var(--wf-space-1)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)', letterSpacing: '0.04em' }}>
+          <p
+            style={{
+              margin: '0 0 var(--wf-space-1)',
+              fontSize: 'var(--wf-font-size-xs)',
+              color: 'var(--wf-muted-strong)',
+              fontWeight: 'var(--wf-font-weight-semibold)',
+              letterSpacing: '0.04em',
+            }}
+          >
             Vencimento
           </p>
-          <p style={{ margin: 0, fontSize: 'var(--wf-font-size-sm)', color: vencColor, fontWeight: 'var(--wf-font-weight-medium)' }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 'var(--wf-font-size-sm)',
+              color: vencColor,
+              fontWeight: 'var(--wf-font-weight-medium)',
+            }}
+          >
             {fmtData(l.proximo_vencimento)}
             {isAtrasado && ` (${Math.abs(dias)}d atraso)`}
             {isVenceHoje && ' (hoje)'}
@@ -146,8 +254,16 @@ export default function Locacoes() {
   const [veiculos, setVeiculos] = useState([]);
   const [motoristas, setMotoristas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirmation, setConfirmation] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [modal, setModal] = useState(false);
-  const [linkModal, setLinkModal] = useState(null);
+  useRecordAction({
+    onCreate: () => {
+      setErro('');
+      setModal(true);
+    },
+  });
+  const [paymentLink, setPaymentLink] = useState(null);
   const [form, setForm] = useState({
     id_motorista: '',
     id_veiculo: '',
@@ -157,9 +273,9 @@ export default function Locacoes() {
   const [saving, setSaving] = useState(false);
   const [erro, setErro] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('');
-  const [linkGerado, setLinkGerado] = useState(null);
 
   const load = () => {
+    setLoadError(false);
     setLoading(true);
     Promise.all([
       api.getLocacoes(filtroStatus ? { status: filtroStatus } : {}),
@@ -171,7 +287,7 @@ export default function Locacoes() {
         setVeiculos(Array.isArray(v) ? v : []);
         setMotoristas(Array.isArray(m) ? m : []);
       })
-      .catch(console.error)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   };
   useEffect(load, [filtroStatus]);
@@ -193,26 +309,37 @@ export default function Locacoes() {
     }
   };
 
-  const finalizar = async (l) => {
-    if (!confirm(`Finalizar locação de ${l.motorista_nome}?`)) return;
+  const finalizar = (l) =>
+    setConfirmation({
+      title: 'Finalizar locação?',
+      details: `A locação de ${l.motorista_nome} para o veículo ${l.placa} será encerrada.`,
+      label: 'Finalizar locação',
+      variant: 'danger',
+      onConfirm: async () => {
+        await api.finalizarLocacao(l.id);
+        load();
+      },
+    });
+
+  const gerarLink = async (l) => {
+    setPaymentLink({ record: l, pending: true });
     try {
-      await api.finalizarLocacao(l.id);
-      load();
+      const { checkout_url: url } = await api.gerarLink(l.id);
+      setPaymentLink({ record: l, url });
     } catch (e) {
-      alert(e.message);
+      setPaymentLink({ record: l, error: e.message });
     }
   };
 
-  const gerarLink = async (l) => {
-    setLinkModal(l);
-    setLinkGerado(null);
+  const copyPaymentLink = async (url) => {
+    let message;
     try {
-      const d = await api.gerarLink(l.id);
-      setLinkGerado(d);
-    } catch (e) {
-      alert(e.message);
-      setLinkModal(null);
+      await navigator.clipboard.writeText(url);
+      message = 'Link copiado.';
+    } catch {
+      message = 'Selecione o endereço no campo para copiá-lo.';
     }
+    setPaymentLink((current) => (current?.url === url ? { ...current, message } : current));
   };
 
   const veiculo = veiculos.find((v) => v.id == form.id_veiculo);
@@ -231,10 +358,9 @@ export default function Locacoes() {
 
   // Stats
   const total = locacoes.length;
-  const ativas = locacoes.filter(l => l.status === 'ativo').length;
-  const inadimplentes = locacoes.filter(l => l.status === 'inadimplente').length;
-  const finalizadas = locacoes.filter(l => l.status === 'finalizado').length;
-  const vencendo = locacoes.filter(l => {
+  const ativas = locacoes.filter((l) => l.status === 'ativo').length;
+  const inadimplentes = locacoes.filter((l) => l.status === 'inadimplente').length;
+  const vencendo = locacoes.filter((l) => {
     const d = l.proximo_vencimento ? dayjs(l.proximo_vencimento).diff(dayjs(), 'day') : null;
     return d !== null && d >= 0 && d <= 2 && l.status === 'ativo';
   }).length;
@@ -272,20 +398,46 @@ export default function Locacoes() {
       />
 
       {/* Stats row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--wf-space-3)', marginBottom: 'var(--wf-space-4)' }} className="locacao-stats">
-        <StatCard label="Total" value={total} icon={FileText} color="var(--wf-brand-primary)" />
-        <StatCard label="Ativas" value={ativas} icon={FileText} color="var(--wf-info)" sub="Em andamento" />
-        {inadimplentes > 0 && <StatCard label="Inadimplentes" value={inadimplentes} icon={AlertTriangle} color="var(--wf-danger)" sub="Ação necessária" />}
-        {vencendo > 0 && <StatCard label="Venc. ≤2 dias" value={vencendo} icon={Calendar} color="var(--wf-warning)" sub="Acompanhar" />}
-      </div>
+      {!loading && !loadError && (
+        <div className="stat-strip">
+          <StatCard label="Total" value={total} icon={FileText} color="var(--wf-brand-primary)" />
+          <StatCard
+            label="Ativas"
+            value={ativas}
+            icon={FileText}
+            color="var(--wf-info)"
+            sub="Em andamento"
+          />
+          {inadimplentes > 0 && (
+            <StatCard
+              label="Inadimplentes"
+              value={inadimplentes}
+              icon={AlertTriangle}
+              color="var(--wf-danger)"
+              sub="Ação necessária"
+            />
+          )}
+          {vencendo > 0 && (
+            <StatCard
+              label="Venc. ≤2 dias"
+              value={vencendo}
+              icon={Calendar}
+              color="var(--wf-warning)"
+              sub="Acompanhar"
+            />
+          )}
+        </div>
+      )}
 
       {/* Filtros */}
-      <div style={{ display: 'flex', gap: 'var(--wf-space-2)', marginBottom: 'var(--wf-space-4)', overflowX: 'auto', paddingBottom: 'var(--wf-space-1)', flexWrap: 'wrap' }}>
+      <div className="filters" role="group" aria-label="Filtrar por status">
         {FILTROS.map((f) => (
           <Btn
             key={f.val}
             size="sm"
-            variant={filtroStatus === f.val ? 'primary' : 'secondary'}
+            variant="ghost"
+            className="filter-button"
+            aria-pressed={filtroStatus === f.val}
             onClick={() => setFiltroStatus(f.val)}
             style={{ flexShrink: 0 }}
           >
@@ -296,45 +448,56 @@ export default function Locacoes() {
 
       {loading ? (
         <Loading text="Carregando locações..." />
+      ) : loadError ? (
+        <Alert
+          variant="danger"
+          title="Não foi possível carregar as locações"
+          action={
+            <Btn variant="secondary" onClick={load}>
+              Tentar novamente
+            </Btn>
+          }
+        />
       ) : locacoes.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="Nenhuma locação encontrada"
-          description={filtroStatus ? `Tente remover o filtro "${FILTROS.find(f => f.val === filtroStatus)?.label}"` : 'Crie a primeira locação para iniciar a operação.'}
+          description={
+            filtroStatus
+              ? `Tente remover o filtro "${FILTROS.find((f) => f.val === filtroStatus)?.label}"`
+              : 'Crie a primeira locação para iniciar a operação.'
+          }
         />
       ) : (
-        <>
-          {/* Alert for active contracts needing attention */}
-          {(inadimplentes > 0 || vencendo > 0) && (
-            <Alert variant={inadimplentes > 0 ? 'danger' : 'warning'} title={`${inadimplentes > 0 ? inadimplentes + ' inadimplente(s)' : ''} ${inadimplentes > 0 && vencendo > 0 ? '·' : ''} ${vencendo > 0 ? vencendo + ' vencendo em ≤2 dias' : ''}`} style={{ marginBottom: 'var(--wf-space-4)' }}>
-              {inadimplentes > 0 && <span>Gere links de pagamento ou negocie os valores em atraso.</span>}
-              {vencendo > 0 && <span>Entre em contato com os motoristas para renovação ou pagamento.</span>}
-            </Alert>
+        <RecordList
+          key={filtroStatus}
+          label="Locações"
+          cols={cols}
+          rows={locacoes}
+          sortValues={[
+            (l) => l.motorista_nome,
+            (l) => l.tipo_plano,
+            (l) => l.data_inicio,
+            (l) => l.proximo_vencimento,
+            (l) => l.status,
+          ]}
+          renderRow={(l) => LocacaoRow({ l, onFinalizar: finalizar, onGerarLink: gerarLink })}
+          renderCard={(l) => (
+            <LocacaoCard key={l.id} l={l} onFinalizar={finalizar} onGerarLink={gerarLink} />
           )}
-
-          {/* Desktop Table */}
-          <div style={{ display: 'none' }} className="desktop-table">
-            <Table
-              cols={cols}
-              rows={locacoes}
-              renderRow={(l) => LocacaoRow({ l, onFinalizar: finalizar, onGerarLink: gerarLink })}
-              empty="Nenhuma locação encontrada."
-            />
-          </div>
-
-          {/* Mobile Cards */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-3)' }} className="mobile-cards">
-            {locacoes.map((l) => (
-              <LocacaoCard key={l.id} l={l} onFinalizar={finalizar} onGerarLink={gerarLink} />
-            ))}
-          </div>
-        </>
+        />
       )}
 
       {/* Modal nova locação */}
       {modal && (
-        <Modal title="Nova Locação" onClose={() => setModal(false)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-4)' }}>
+        <FormModal
+          title="Nova locação"
+          onClose={() => setModal(false)}
+          onSubmit={salvar}
+          submitLabel="Criar locação"
+          pending={saving}
+        >
+          <div className="modal-fields">
             <Select
               label="Motorista *"
               id="motorista-select"
@@ -384,87 +547,68 @@ export default function Locacoes() {
             />
 
             {valor && (
-              <Alert variant="success" title={`Valor: ${fmtVal(valor)} / ${form.tipo_plano === 'semanal' ? 'semana' : 'mês'}`} style={{ margin: 0, padding: 'var(--wf-space-3) var(--wf-space-4)' }} />
+              <Alert
+                variant="success"
+                title={`Valor: ${fmtVal(valor)} / ${form.tipo_plano === 'semanal' ? 'semana' : 'mês'}`}
+                style={{ margin: 0, padding: 'var(--wf-space-3) var(--wf-space-4)' }}
+              />
             )}
 
-            {erro && <Alert variant="danger" title="Erro ao criar" style={{ margin: 0 }}>{erro}</Alert>}
-
-            <div style={{ display: 'flex', gap: 'var(--wf-space-2)', justifyContent: 'flex-end' }}>
-              <Btn variant="secondary" onClick={() => setModal(false)}>
-                Cancelar
-              </Btn>
-              <Btn onClick={salvar} disabled={saving}>
-                {saving ? 'Criando...' : 'Criar Locação'}
-              </Btn>
-            </div>
+            {erro && (
+              <Alert variant="danger" title="Erro ao criar" style={{ margin: 0 }}>
+                {erro}
+              </Alert>
+            )}
           </div>
-        </Modal>
+        </FormModal>
       )}
 
       {/* Modal link de pagamento */}
-      {linkModal && (
+      {paymentLink && (
         <Modal
-          title="Link de Pagamento"
-          onClose={() => {
-            setLinkModal(null);
-            setLinkGerado(null);
-          }}
-        >
-          {!linkGerado ? (
-            <Loading text="Gerando link..." centered />
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wf-space-4)' }}>
-              <Alert variant="success" title={`${linkModal.motorista_nome} · ${linkModal.placa} · ${linkModal.tipo_plano}`} style={{ margin: 0, padding: 'var(--wf-space-3) var(--wf-space-4)' }} />
-
-              <div>
-                <p style={{ margin: '0 0 var(--wf-space-2)', fontSize: 'var(--wf-font-size-xs)', color: 'var(--wf-muted-strong)', fontWeight: 'var(--wf-font-weight-semibold)' }}>
-                  Link gerado
-                </p>
-                <div style={{ display: 'flex', gap: 'var(--wf-space-2)' }}>
-                  <input
-                    readOnly
-                    value={linkGerado.checkout_url}
-                    style={{
-                      flex: 1,
-                      background: 'var(--wf-surface-sunken)',
-                      border: '1px solid var(--wf-border-strong)',
-                      borderRadius: 'var(--wf-radius-lg)',
-                      padding: '8px 12px',
-                      color: 'var(--wf-muted)',
-                      fontSize: 'var(--wf-font-size-sm)',
-                      outline: 'none',
-                      minWidth: 0,
-                      fontFamily: 'var(--wf-font-mono)',
-                    }}
-                  />
-                  <Btn size="sm" onClick={() => navigator.clipboard.writeText(linkGerado.checkout_url)}>
-                    Copiar
-                  </Btn>
-                </div>
-              </div>
-
-              <a href={linkGerado.checkout_url} target="_blank" rel="noreferrer" style={{ display: 'block' }}>
-                <Btn style={{ width: '100%', justifyContent: 'center' }}>
-                  <ExternalLink size={14} style={{ marginRight: 'var(--wf-space-2)' }} /> Abrir no Mercado Pago
+          title="Link de pagamento"
+          description={`${paymentLink.record.motorista_nome} · ${paymentLink.record.placa}`}
+          onClose={() => setPaymentLink(null)}
+          dismissible={!paymentLink.pending}
+          footer={
+            paymentLink.url && (
+              <>
+                <Btn variant="secondary" onClick={() => copyPaymentLink(paymentLink.url)}>
+                  Copiar link
                 </Btn>
-              </a>
+                <a
+                  className="btn btn-primary btn-md"
+                  href={paymentLink.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={15} aria-hidden="true" /> Abrir no Mercado Pago
+                </a>
+              </>
+            )
+          }
+        >
+          {paymentLink.pending ? (
+            <Loading text="Gerando link…" />
+          ) : paymentLink.error ? (
+            <Alert variant="danger" title="Não foi possível gerar o link">
+              {paymentLink.error}
+            </Alert>
+          ) : (
+            <div className="modal-fields">
+              <Input label="Endereço do link" readOnly value={paymentLink.url} />
+              {paymentLink.message && (
+                <p className="muted" role="status">
+                  {paymentLink.message}
+                </p>
+              )}
             </div>
           )}
         </Modal>
       )}
-
-      <style>{`
-        @media (min-width: 769px) {
-          .desktop-table { display: block !important; }
-          .mobile-cards { display: none !important; }
-          .locacao-stats { grid-template-columns: repeat(4, 1fr) !important; }
-        }
-        @media (max-width: 768px) {
-          .desktop-table { display: none !important; }
-          .mobile-cards { display: flex !important; }
-          .locacao-stats { grid-template-columns: repeat(2, 1fr) !important; }
-        }
-      `}</style>
+      {confirmation && (
+        <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      )}
     </>
   );
 }

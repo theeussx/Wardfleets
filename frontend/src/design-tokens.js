@@ -7,7 +7,7 @@ export const tokens = {
   color: {
     // Brand / identity
     brand: {
-      primary: '#26c6b0',       // turquesa — identidade, disponível, ação primária, foco
+      primary: '#26c6b0', // turquesa — identidade, disponível, ação primária, foco
       primaryStrong: '#43dfc7', // hover/active/focus ring
       primaryDim: 'rgba(38,198,176,0.12)',
       primaryDimStrong: 'rgba(38,198,176,0.28)',
@@ -22,7 +22,7 @@ export const tokens = {
       bg: '#dcfce7',
     },
     warning: {
-      base: '#f4b942',          // âmbar — manutenção, pendência, atenção
+      base: '#f4b942', // âmbar — manutenção, pendência, atenção
       strong: '#fde047',
       dim: 'rgba(244,185,66,0.12)',
       dimStrong: 'rgba(244,185,66,0.28)',
@@ -30,7 +30,7 @@ export const tokens = {
       bg: '#fef9c3',
     },
     danger: {
-      base: '#f07178',          // vermelho — risco, erro, ação destrutiva
+      base: '#f07178', // vermelho — risco, erro, ação destrutiva
       strong: '#fca5a5',
       dim: 'rgba(240,113,120,0.12)',
       dimStrong: 'rgba(240,113,120,0.28)',
@@ -38,7 +38,7 @@ export const tokens = {
       bg: '#fee2e2',
     },
     info: {
-      base: '#6ca8ff',          // azul/violeta — informação secundária
+      base: '#6ca8ff', // azul/violeta — informação secundária
       strong: '#93bbff',
       dim: 'rgba(108,168,255,0.12)',
       dimStrong: 'rgba(108,168,255,0.28)',
@@ -48,25 +48,25 @@ export const tokens = {
 
     // Neutral structure
     neutral: {
-      bg: '#09111f',            // page background
-      surface: '#111c2f',       // primary surface (cards, sidebar, header)
+      bg: '#09111f', // page background
+      surface: '#111c2f', // primary surface (cards, sidebar, header)
       surfaceRaised: '#16243a', // elevated surface (modals, dropdowns, hover rows)
       surfaceSunken: '#0b1628', // input backgrounds
-      border: '#263751',        // default border
+      border: '#263751', // default border
       borderSoft: 'rgba(144,165,196,0.14)', // subtle divider
-      borderStrong: '#334155',  // stronger border for inputs, tables
-      text: '#f4f7fb',          // primary text
+      borderStrong: '#334155', // stronger border for inputs, tables
+      text: '#f4f7fb', // primary text
       textSecondary: '#cbd5e1', // secondary text
-      muted: '#91a1b7',         // muted/placeholder text
-      mutedStrong: '#64748b',   // stronger muted (labels, timestamps)
-      inverse: '#06141a',       // text on brand primary
+      muted: '#91a1b7', // muted/placeholder text
+      mutedStrong: '#64748b', // stronger muted (labels, timestamps)
+      inverse: '#06141a', // text on brand primary
     },
   },
 
   // ── Surfaces & elevation ──────────────────────────────────────
   surface: {
-    level0: 'var(--wf-bg)',           // page bg
-    level1: 'var(--wf-surface)',      // cards, panels, sidebar
+    level0: 'var(--wf-bg)', // page bg
+    level1: 'var(--wf-surface)', // cards, panels, sidebar
     level2: 'var(--wf-surface-raised)', // modals, dropdowns, hovered rows
     level3: 'var(--wf-surface-sunken)', // inputs, textareas
   },

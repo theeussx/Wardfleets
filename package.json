@@ -13,7 +13,7 @@
     "npm": ">=9.0.0"
   },
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names API,WEB,BOT --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:bot\"",
+    "dev": "concurrently --kill-others-on-fail --names API,WEB --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm run dev --workspace=@uber99/backend",
     "dev:frontend": "npm run dev --workspace=@uber99/frontend",
     "dev:bot": "npm run dev --workspace=@uber99/bot",
@@ -36,7 +36,7 @@
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=@uber99/backend",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:backend": "npm run test --workspace=@uber99/backend",
     "test:bot": "npm run test --workspace=@uber99/bot",

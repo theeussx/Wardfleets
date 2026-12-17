@@ -2,7 +2,10 @@ const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 
-const { envBoolean, resolveClient, shouldSeedDatabase } = require('./env');
+const { envBoolean, resolveClient, shouldSeedDatabase, validateSecrets } = require('./env');
+
+// Valida segredos críticos na inicialização
+validateSecrets();
 const { readMysqlEnv, connectionOptions, ensureMysqlDatabase } = require('./mysql-admin');
 const { applySqliteSchema } = require('./sqlite-schema');
 const { openSqlite, saveSqlite, runQuery } = require('./sqlite-store');

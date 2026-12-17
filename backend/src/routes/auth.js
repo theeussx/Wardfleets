@@ -1,59 +1,119 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
-const { addToBlacklist } = require('../config/tokenBlacklist');
-const auth = require('../config/auth');
 const router = express.Router();
-const ADMIN_USER =
-  process.env.ADMIN_USER || (process.env.NODE_ENV === 'production' ? null : 'admin');
+const bcrypt = require('bcryptjs');
+const {
+  authMiddleware,
+  generateAccessToken,
+  generateRefreshToken,
+  addToBlacklist,
+} = require('../config/auth');
+
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-if (
-  process.env.NODE_ENV === 'production' &&
-  (!ADMIN_USER || (!ADMIN_PASS_HASH && !ADMIN_PASSWORD))
-) {
-  throw new Error('Configure ADMIN_USER e ADMIN_PASS_HASH (preferencial) em produção.');
+
+if (!ADMIN_PASS_HASH) {
+  throw new Error('ADMIN_PASS_HASH é obrigatório no .env');
 }
-const cookieOptions = [
-  'Path=/',
-  'HttpOnly',
-  'SameSite=Lax',
-  ...(process.env.NODE_ENV === 'production' ? ['Secure'] : []),
-  'Max-Age=28800',
-].join('; ');
-const clearCookie = `uber99_access_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 dias
+  path: '/',
+};
+
+function setTokenCookies(res, accessToken, refreshToken) {
+  res.cookie('access_token', accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
+  res.cookie('refresh_token', refreshToken, COOKIE_OPTIONS);
+}
+
+function clearTokenCookies(res) {
+  res.clearCookie('access_token', { ...COOKIE_OPTIONS, maxAge: 0 });
+  res.clearCookie('refresh_token', { ...COOKIE_OPTIONS, maxAge: 0 });
+}
 
 router.post('/login', async (req, res) => {
-  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!username || !password || password.length > 200)
-    return res.status(400).json({ error: 'Informe usuário e senha válidos.' });
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Informe usuário e senha.' });
+  }
+
   let valid = false;
   if (username === ADMIN_USER) {
-    valid = ADMIN_PASS_HASH
-      ? await bcrypt.compare(password, ADMIN_PASS_HASH)
-      : password === ADMIN_PASSWORD;
+    valid = bcrypt.compareSync(password, ADMIN_PASS_HASH);
   }
-  if (!valid) return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
-  const token = jwt.sign({ id: 1, username: ADMIN_USER, role: 'admin' }, auth.effectiveJwtSecret, {
-    expiresIn: '8h',
-    algorithm: 'HS256',
-    issuer: 'uber99',
-    audience: 'uber99-panel',
+
+  if (!valid) {
+    // Log de tentativa falha (auditoria)
+    console.warn(`🔐 Tentativa de login falhou: usuário="${username}" ip="${req.ip}"`);
+    return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
+  }
+
+  const payload = { id: 1, username: ADMIN_USER };
+  const accessToken = generateAccessToken(payload);
+  const refreshToken = generateRefreshToken(payload);
+
+  // Log de sucesso
+  console.info(`✅ Login bem-sucedido: usuário="${ADMIN_USER}" ip="${req.ip}"`);
+
+  setTokenCookies(res, accessToken, refreshToken);
+
+  res.json({
+    user: { username: ADMIN_USER },
+    accessToken, // Para o frontend usar no header Authorization
+    // refreshToken NÃO volta no body - só no cookie httpOnly
   });
-  res.setHeader('Set-Cookie', `uber99_access_token=${encodeURIComponent(token)}; ${cookieOptions}`);
-  return res.json({ user: { username: ADMIN_USER, role: 'admin' } });
 });
 
-router.post('/logout', (req, res) => {
-  const token =
-    req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1] ||
-    auth.readCookie(req, 'uber99_access_token');
-  if (token) addToBlacklist(token);
-  res.setHeader('Set-Cookie', clearCookie);
-  return res.json({ message: 'Logout realizado com sucesso.' });
+router.post('/refresh', async (req, res) => {
+  const refreshToken = req.cookies?.refresh_token;
+
+  if (!refreshToken) {
+    return res.status(401).json({ error: 'Refresh token não fornecido.' });
+  }
+
+  try {
+    const { verifyRefreshToken } = require('../config/auth');
+    const decoded = verifyRefreshToken(refreshToken);
+
+    // Rotação de refresh token: invalida o antigo, emite novo par
+    await addToBlacklist(refreshToken);
+
+    const payload = { id: decoded.id, username: decoded.username };
+    const newAccessToken = generateAccessToken(payload);
+    const newRefreshToken = generateRefreshToken(payload);
+
+    setTokenCookies(res, newAccessToken, newRefreshToken);
+
+    res.json({ accessToken: newAccessToken });
+  } catch (err) {
+    clearTokenCookies(res);
+    return res
+      .status(401)
+      .json({ error: 'Refresh token inválido ou expirado.', code: 'REFRESH_FAILED' });
+  }
 });
-router.get('/me', require('../config/auth'), (req, res) => {
-  res.json({ user: { username: req.username, role: req.role } });
+
+router.get('/me', authMiddleware, (req, res) => {
+  res.json({ user: { username: req.username, id: req.userId } });
 });
+
+router.post('/logout', async (req, res) => {
+  const accessToken = req.headers.authorization?.split(' ')[1];
+  const refreshToken = req.cookies?.refresh_token;
+
+  if (accessToken) {
+    await addToBlacklist(accessToken);
+  }
+  if (refreshToken) {
+    await addToBlacklist(refreshToken);
+  }
+
+  clearTokenCookies(res);
+  console.info(`👋 Logout: usuário="${req.username}" ip="${req.ip}"`);
+  res.status(200).json({ message: 'Logout realizado com sucesso.' });
+});
+
 module.exports = router;
